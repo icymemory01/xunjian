@@ -389,3 +389,45 @@ test('个人用户可在个人中心补申请管理员，由总管理审批', as
   assert.equal(afterApproval.user.isAdmin, true);
   assert.equal(afterApproval.user.adminRequestStatus, 'approved');
 });
+
+test('同一企业不能重复发布相同项目、供应商和信用线索', async () => {
+  const bootstrap = await api('GET', '/api/bootstrap', { cookie: memberBCookie });
+  assert.equal(bootstrap.status, 200);
+  assert.equal(bootstrap.data.restricted, false);
+  const workspaceId = bootstrap.data.auth.user.workspaceId;
+  assert.ok(workspaceId);
+
+  // 同名同城市项目：同一请求里也不能出现两条。
+  let state = bootstrap.data.state;
+  state.projects.push(
+    { id: 'dup-project-a', name: '重复项目', city: '杭州', ownerId: workspaceId, verified: false, createdByUser: true, riskLevel: 'medium', materials: [] },
+    { id: 'dup-project-b', name: '重复项目', city: '杭州', ownerId: workspaceId, verified: false, createdByUser: true, riskLevel: 'medium', materials: [] }
+  );
+  let result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 409, JSON.stringify(result.data));
+  assert.match(result.data.error, /项目/);
+
+  // 同名同城市供应商：同一企业不能重复提交。
+  state = (await api('GET', '/api/bootstrap', { cookie: memberBCookie })).data.state;
+  state.companies.push(
+    { id: 'dup-company-a', name: '重复供应商', ownerId: workspaceId, verified: false, chamberRecords: [] },
+    { id: 'dup-company-b', name: '重复供应商', ownerId: workspaceId, verified: false, chamberRecords: [] }
+  );
+  state.suppliers.push(
+    { id: 'dup-supplier-a', companyId: 'dup-company-a', name: '重复供应商', city: '杭州', ownerId: workspaceId, verified: false, offers: [] },
+    { id: 'dup-supplier-b', companyId: 'dup-company-b', name: '重复供应商', city: '杭州', ownerId: workspaceId, verified: false, offers: [] }
+  );
+  result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 409, JSON.stringify(result.data));
+  assert.match(result.data.error, /供应商/);
+
+  // 相同信用线索：同一企业不能重复提交。
+  state = (await api('GET', '/api/bootstrap', { cookie: memberBCookie })).data.state;
+  state.creditSubmissions.push(
+    { id: 'dup-submission-a', kind: 'report', companyId: 'company-dup', type: '质量问题', description: '同一件事重复提交', status: '待核验', ownerId: workspaceId },
+    { id: 'dup-submission-b', kind: 'report', companyId: 'company-dup', type: '质量问题', description: '同一件事重复提交', status: '待核验', ownerId: workspaceId }
+  );
+  result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 409, JSON.stringify(result.data));
+  assert.match(result.data.error, /信用线索/);
+});

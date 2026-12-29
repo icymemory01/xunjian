@@ -1832,6 +1832,27 @@ function byId(items) {
   return map;
 }
 
+function duplicateKeyText(value) {
+  return String(value == null ? '' : value).trim().replace(/\s+/g, '').toLowerCase();
+}
+
+function projectDuplicateKey(project) {
+  return duplicateKeyText(project && project.name) + '|' + duplicateKeyText(project && project.city);
+}
+
+function supplierDuplicateKey(supplier) {
+  return duplicateKeyText(supplier && supplier.name) + '|' + duplicateKeyText(supplier && supplier.city);
+}
+
+function creditSubmissionDuplicateKey(submission) {
+  return [
+    duplicateKeyText(submission && submission.kind),
+    duplicateKeyText(submission && submission.companyId),
+    duplicateKeyText(submission && submission.type),
+    duplicateKeyText(submission && submission.description)
+  ].join('|');
+}
+
 function comparableProject(project) {
   const copy = cloneJson(project);
   if (Array.isArray(copy.materials)) {
@@ -1991,6 +2012,10 @@ function assertEnterpriseStateChange(current, next, user, role) {
   // 项目：可新建自己的待核验项目、可修改材料锁定数量、可移除自己的待核验项目。
   const currentProjects = byId(current.projects);
   const nextProjects = byId(next.projects);
+  const existingProjectKeys = new Set();
+  currentProjects.forEach(function (project) {
+    if (project && project.ownerId === ownerId) existingProjectKeys.add(projectDuplicateKey(project));
+  });
   currentProjects.forEach(function (project, id) {
     const incoming = nextProjects.get(id);
     if (!incoming) {
@@ -2010,11 +2035,20 @@ function assertEnterpriseStateChange(current, next, user, role) {
     if (project.riskLevel && !RISK_LEVEL_SET.has(String(project.riskLevel))) {
       deny('项目风险等级无效');
     }
+    const duplicateKey = projectDuplicateKey(project);
+    if (existingProjectKeys.has(duplicateKey)) {
+      throw httpError(409, '当前账号已经发布过同名同城市的项目，请勿重复发布');
+    }
+    existingProjectKeys.add(duplicateKey);
   });
 
   // 供应商与企业信用档案：企业可维护自己已核验供应商的货源挂单；审核字段与信用档案不可改。
   const currentSuppliers = byId(current.suppliers);
   const nextSuppliers = byId(next.suppliers);
+  const existingSupplierKeys = new Set();
+  currentSuppliers.forEach(function (supplier) {
+    if (supplier && supplier.ownerId === ownerId) existingSupplierKeys.add(supplierDuplicateKey(supplier));
+  });
   currentSuppliers.forEach(function (supplier, id) {
     const incoming = nextSuppliers.get(id);
     if (!incoming) deny('当前账号不能删除供应商入驻记录');
@@ -2040,6 +2074,11 @@ function assertEnterpriseStateChange(current, next, user, role) {
       deny('当前账号只能新建自己的待核验供应商');
     }
     validateOfferChanges(null, supplier, role);
+    const duplicateKey = supplierDuplicateKey(supplier);
+    if (existingSupplierKeys.has(duplicateKey)) {
+      throw httpError(409, '当前账号已经提交过相同名称和城市的供应商，请勿重复提交');
+    }
+    existingSupplierKeys.add(duplicateKey);
   });
 
   const currentCompanies = byId(current.companies);
@@ -2067,6 +2106,12 @@ function assertEnterpriseStateChange(current, next, user, role) {
   // 信用线索：已有记录的状态只能由管理员修改，新增只能是待核验。
   const currentSubmissions = byId(current.creditSubmissions);
   const nextSubmissions = byId(next.creditSubmissions);
+  const existingSubmissionKeys = new Set();
+  currentSubmissions.forEach(function (submission) {
+    if (submission && submission.ownerId === ownerId && submission.status !== '已驳回') {
+      existingSubmissionKeys.add(creditSubmissionDuplicateKey(submission));
+    }
+  });
   currentSubmissions.forEach(function (submission, id) {
     if (!nextSubmissions.has(id) || !sameJson(submission, nextSubmissions.get(id))) {
       deny('当前账号不能修改信用线索核验状态');
@@ -2077,6 +2122,11 @@ function assertEnterpriseStateChange(current, next, user, role) {
     if (submission.status !== '待核验' || submission.ownerId !== ownerId) {
       deny('当前账号只能提交待核验线索');
     }
+    const duplicateKey = creditSubmissionDuplicateKey(submission);
+    if (existingSubmissionKeys.has(duplicateKey)) {
+      throw httpError(409, '当前账号已经提交过相同的信用线索，请勿重复提交');
+    }
+    existingSubmissionKeys.add(duplicateKey);
   });
 
   // 锁定供货：可新增自己的记录，已有记录不可被修改或删除。

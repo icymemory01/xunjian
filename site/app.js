@@ -151,6 +151,10 @@
     return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
   }
 
+  function duplicateText(value) {
+    return String(value == null ? '' : value).trim().replace(/\s+/g, '').toLowerCase();
+  }
+
   function tokens(query) {
     return String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
   }
@@ -237,7 +241,7 @@
       if (data && Number.isFinite(Number(data.version))) stateVersion = Number(data.version);
       syncErrorNotified = false;
     }).catch(function (error) {
-      if (error && (error.status === 401 || error.status === 403)) {
+      if (error && (error.status === 400 || error.status === 401 || error.status === 403 || error.status === 409)) {
         showToast(error.message || '当前账号无权执行此操作。');
         return;
       }
@@ -5800,6 +5804,16 @@
     }
 
     var city = $('#publishCity').value;
+    var projectName = $('#publishName').value.trim();
+    var duplicateProject = store.projects.some(function (project) {
+      return project && project.ownerId === currentOwnerId() &&
+        duplicateText(project.name) === duplicateText(projectName) &&
+        duplicateText(project.city) === duplicateText(city);
+    });
+    if (duplicateProject) {
+      showToast('当前账号已经发布过同名同城市的项目，请勿重复发布。');
+      return;
+    }
     var deadline = $('#publishDeadline').value;
     var riskInput = $('#publishRisk');
     var riskLevel = riskInput ? riskInput.value : 'medium';
@@ -6298,12 +6312,27 @@
         showToast('请选择企业。');
         return;
       }
+      var submissionKind = isUpdate ? 'update' : 'report';
+      var submissionType = $('#creditSubmitType').value;
+      var description = $('#creditSubmitDescription').value.trim();
+      var duplicateSubmission = store.creditSubmissions.some(function (item) {
+        return item && item.status !== '已驳回' &&
+          item.ownerId === currentOwnerId() &&
+          item.kind === submissionKind &&
+          item.companyId === companyIdValue &&
+          item.type === submissionType &&
+          duplicateText(item.description) === duplicateText(description);
+      });
+      if (duplicateSubmission) {
+        showToast('当前账号已经提交过相同的信用线索，请勿重复提交。');
+        return;
+      }
       store.creditSubmissions.push({
         id: uniqueId('submission'),
-        kind: isUpdate ? 'update' : 'report',
+        kind: submissionKind,
         companyId: companyIdValue,
-        type: $('#creditSubmitType').value,
-        description: $('#creditSubmitDescription').value.trim(),
+        type: submissionType,
+        description: description,
         evidence: $('#creditSubmitEvidence').value.trim(),
         contact: $('#creditSubmitContact').value.trim(),
         phone: $('#creditSubmitPhone').value.trim(),
