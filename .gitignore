@@ -1,0 +1,8 @@
+server/data/
+server/uploads/
+server/.env
+build-qa/
+build-site/
+qa/
+.deploy/
+node_modules/

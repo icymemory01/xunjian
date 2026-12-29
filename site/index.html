@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ocean">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="寻建——建筑建材智能撮合与信用背书平台。项目大厅、智能匹配、商会信用档案。">
+  <title>寻建 · 建筑建材智能撮合平台</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=20261225b">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261225b">
+  <link rel="shortcut icon" type="image/x-icon" href="favicon.ico?v=20261225b">
+  <link rel="apple-touch-icon" href="favicon.png?v=20261225b">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3z"/><path d="M8.8 12.2l2.1 2.1 4.3-4.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 6.8"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.6 2.6 5.4-5.6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 10-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V9l8-5v17M12 21V4l8 4v13M2 21h20"/><path d="M7 12h2M7 16h2M15 10h2M15 14h2M15 18h2"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4.3 7.7L12 12l7.7-4.3M12 12v9"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6L5 16z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-file-check" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8l-5-5z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.2 16H2.8L12 3.5z"/><path d="M12 9v4.5M12 17h.01"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5 5 2.5-1.5-7.8"/><path d="M10 9l1.4 1.4L14 7.8"/></symbol>
+  <symbol id="i-no-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 016.5 5H18a1 1 0 011 1v2"/><path d="M4 7.5v10A2.5 2.5 0 006.5 20H20V9H6.5A2.5 2.5 0 014 7.5z"/><path d="M15.5 13h1.5M3 3l18 18"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.1 0l2-2a5 5 0 00-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 00-7.1 0l-2 2A5 5 0 0012 20.1l1.1-1.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 00-4-4H7a4 4 0 00-4 4V20"/><circle cx="9" cy="7" r="3.5"/><path d="M17 4.2a3.5 3.5 0 010 6.8M21 20v-1.5a4 4 0 00-3-3.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M4 9h16M5 9v9M9 9v9M15 9v9M19 9v9M3 21h18"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 16V6h11v10M14 9h4l3 4v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8M12 8v8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 5h11l-2 3 2 3H5"/></symbol>
+
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M4 15v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.3M20 4v7h-7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+</svg>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <button class="brand" type="button" data-nav="home" aria-label="返回首页">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="assets/brand-icon.png" alt="">
+      </span>
+      <span class="brand-text"><strong>寻建</strong><small>XUNJIAN</small></span>
+    </button>
+
+    <nav class="site-nav" id="siteNav" aria-label="主导航">
+      <button class="nav-link is-active" type="button" data-nav="home">首页</button>
+      <button class="nav-link" type="button" data-nav="projects">项目大厅</button>
+      <button class="nav-link" type="button" data-nav="supply">货源大厅</button>
+      <button class="nav-link" type="button" data-nav="match">智能匹配</button>
+      <button class="nav-link" type="button" data-nav="credit">信用中心</button>
+      <button class="nav-link" type="button" data-nav="account" data-user-only hidden>个人中心</button>
+      <button class="nav-link" type="button" data-nav="enterprise" data-enterprise-only hidden>企业</button>
+      <button class="nav-link" type="button" data-nav="workbench" data-admin-only hidden>工作台</button>
+      <div class="mobile-account" id="mobileAccount"></div>
+    </nav>
+
+    <div class="header-actions">
+      <div class="header-account" id="headerAccount"></div>
+      <button class="btn btn-primary btn-sm header-cta" type="button" data-nav="publish">
+        <svg class="icon"><use href="#i-plus"></use></svg>发布需求
+      </button>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="siteNav">
+        <svg class="icon icon-menu"><use href="#i-menu"></use></svg>
+        <svg class="icon icon-close"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ======================= HOME ======================= -->
+  <div class="view is-active" data-view="home">
+
+    <section class="hero">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="hero-ring hero-ring-one" aria-hidden="true"></div>
+      <div class="hero-ring hero-ring-two" aria-hidden="true"></div>
+      <span class="hero-glyph" aria-hidden="true">寻</span>
+
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <h1>不做交易，<br><span class="hero-em">只做精准对接。</span></h1>
+          <div class="hero-actions">
+            <button class="btn btn-accent btn-lg" type="button" data-nav="publish">
+              发布项目需求
+              <svg class="icon"><use href="#i-arrow"></use></svg>
+            </button>
+            <button class="btn btn-on-dark btn-lg" type="button" data-nav="projects">
+              浏览项目大厅
+              <svg class="icon"><use href="#i-arrow-up-right"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="首页精选轮播">
+          <div class="hero-carousel" id="heroCarousel" tabindex="0" aria-label="首页精选轮播：滚轮或左右方向键切换，每 3 秒自动轮换">
+            <div class="hero-carousel-stage" id="heroCarouselStage">
+              <article class="hero-slide" id="heroSlideProject" data-hero-slide="0"></article>
+              <article class="hero-slide" id="heroSlideSupplier" data-hero-slide="1"></article>
+              <article class="hero-slide" id="heroSlideMaterial" data-hero-slide="2"></article>
+            </div>
+            <div class="hero-carousel-dots" id="heroCarouselDots" aria-label="切换首页精选">
+              <button class="hero-carousel-dot is-active" type="button" aria-pressed="true" data-hero-dot="0"><span>01</span>火热项目</button>
+              <button class="hero-carousel-dot" type="button" aria-pressed="false" data-hero-dot="1"><span>02</span>精选供应商</button>
+              <button class="hero-carousel-dot" type="button" aria-pressed="false" data-hero-dot="2"><span>03</span>热卖建材</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="search-wrap">
+      <div class="container">
+        <div class="search-panel">
+          <div class="search-tabs" role="tablist" aria-label="搜索类型">
+            <button class="search-tab is-active" type="button" data-search-tab="项目">找项目</button>
+            <button class="search-tab" type="button" data-search-tab="材料">找材料</button>
+            <button class="search-tab" type="button" data-search-tab="供应商">找供应商</button>
+            <span class="search-hint"><svg class="icon"><use href="#i-sparkles"></use></svg>支持按品类、数量与地域理解需求</span>
+          </div>
+          <form class="search-form" id="searchForm">
+            <div class="search-input-wrap">
+              <svg class="icon"><use href="#i-search"></use></svg>
+              <input class="search-input" id="searchInput" type="search" autocomplete="off" placeholder="输入项目、材料或地区，例如：杭州 螺纹钢" aria-label="搜索项目、材料或地区">
+            </div>
+            <button class="btn btn-primary" type="submit">开始寻找 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </form>
+          <div class="search-hot">
+            <span>热门：</span>
+            <button type="button" data-hot="杭州 螺纹钢">杭州 螺纹钢</button>
+            <button type="button" data-hot="宁波 钢结构">宁波 钢结构</button>
+            <button type="button" data-hot="苏州 防水卷材">苏州 防水卷材</button>
+            <button type="button" data-hot="绍兴 水泥">绍兴 水泥</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="stats-band" aria-label="平台概览数据">
+      <div class="container">
+        <div class="stats-row" id="homeStats"></div>
+      </div>
+    </section>
+
+    <section class="section section-projects">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker"><span class="kicker-index">01</span>真实商机池</div>
+          <div class="heading-row">
+            <h2>需求拆到材料，<br>进度条看到缺口。</h2>
+            <p>项目发布后先核验标书，再把建材需求拆成明细。已锁定多少、还差多少、完成到哪一步，一条进度条说清楚。<br><button class="text-link" type="button" data-nav="projects">进入项目大厅 <svg class="icon"><use href="#i-arrow"></use></svg></button></p>
+          </div>
+        </div>
+        <div class="project-showcase" id="homeShowcase"></div>
+        <div class="project-mini-grid" id="homeMiniProjects"></div>
+      </div>
+    </section>
+
+    <section class="ai-band">
+      <div class="container">
+        <div class="ai-band-inner">
+          <div class="ai-band-lead">
+            <span class="ai-band-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span>
+            <div><span class="mini-kicker">AI 辅助层</span><strong>把重复的信息整理交给 AI，把判断留给人。</strong></div>
+          </div>
+          <div class="ai-band-items">
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-scan"></use></svg></span><span><b>标书抽取</b><small>品类、数量、预算、工期</small></span></div>
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-target"></use></svg></span><span><b>智能匹配</b><small>规模、地区、报价综合排序</small></span></div>
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-shield-check"></use></svg></span><span><b>信用初筛</b><small>异常线索提示，辅助人工核验</small></span></div>
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-users"></use></svg></span><span><b>操作问答</b><small>发布、找料、对接指引</small></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section credit-section" id="credit-preview">
+      <div class="credit-grid-bg" aria-hidden="true"></div>
+      <div class="container">
+        <div class="credit-grid">
+          <div class="credit-copy">
+            <div class="section-kicker"><span class="kicker-index">02</span>轻量信用背书</div>
+            <h2>信用，<br>不只是一张营业执照。</h2>
+            <p class="credit-lead">属地商会发布的荣誉评比与违规通报，是判断一家企业最直观的公开信号。寻建把这些散落的信息，连同资质、履约与举报核验，收进同一份信用档案。</p>
+
+            <ul class="credit-feature-list">
+              <li>
+                <span class="credit-feature-icon"><svg class="icon"><use href="#i-award"></use></svg></span>
+                <div><strong>商会荣誉与通报</strong><p>评优、表彰、违规通报逐条归档，标注来源、发布日期与公示期。</p></div>
+              </li>
+              <li>
+                <span class="credit-feature-icon"><svg class="icon"><use href="#i-file-check"></use></svg></span>
+                <div><strong>资质与履约记录</strong><p>营业执照、资质证书人工核验；历史合作与举报处理结果沉淀。</p></div>
+              </li>
+              <li>
+                <span class="credit-feature-icon"><svg class="icon"><use href="#i-eye"></use></svg></span>
+                <div><strong>公开、可追溯、不收费删改</strong><p>只展示公开与已核验信息，保留原文出处，不替代司法信用。</p></div>
+              </li>
+            </ul>
+
+            <button class="btn btn-on-dark" type="button" data-nav="credit">进入信用中心 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+
+          <div class="credit-paper-wrap" id="homeCreditPaper"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section process-section">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker"><span class="kicker-index">03</span>落地路径</div>
+          <div class="heading-row">
+            <h2>三步，跑通一次精准对接。</h2>
+            <p>从发布、核验、匹配到线下对接，平台只做信息与信用服务。交易与履约仍由双方自主完成。</p>
+          </div>
+        </div>
+
+        <div class="process-grid">
+          <article class="process-card" data-step="01">
+            <span class="process-icon"><svg class="icon"><use href="#i-file-check"></use></svg></span>
+            <span class="process-kicker">发布 · 核验</span>
+            <h3>把需求说清楚</h3>
+            <p>项目方上传招标或竞标文件，平台人工核验后上线；AI 辅助提取品类、数量、预算与工期。</p>
+          </article>
+          <article class="process-card" data-step="02">
+            <span class="process-icon"><svg class="icon"><use href="#i-target"></use></svg></span>
+            <span class="process-kicker">拆解 · 匹配</span>
+            <h3>把合适的推出来</h3>
+            <p>需求拆成材料清单与进度条。按供应规模、地区运距、报价竞争力、质量等级与资质条件综合排序。</p>
+          </article>
+          <article class="process-card" data-step="03">
+            <span class="process-icon"><svg class="icon"><use href="#i-shield-check"></use></svg></span>
+            <span class="process-kicker">对接 · 沉淀</span>
+            <h3>把信任留下来</h3>
+            <p>双方线下对接；履约记录、举报核验与商会公开信息，持续沉淀为下一次匹配的信用依据。</p>
+          </article>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="container">
+        <div class="final-cta-card">
+          <div class="final-cta-copy">
+            <span class="mini-kicker">从区域种子用户开始</span>
+            <h2>让下一家公司，<br>因为看得见信用，而更愿意合作。</h2>
+          </div>
+          <div class="final-cta-actions">
+            <button class="btn btn-accent btn-lg" type="button" data-nav="publish">发布项目需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+            <button class="btn btn-on-dark btn-lg" type="button" data-nav="credit">查看信用中心 <svg class="icon"><use href="#i-arrow-up-right"></use></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= PROJECT HALL ======================= -->
+  <div class="view" data-view="projects" hidden>
+    <section class="page-head projects-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>项目大厅</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">PROJECT HALL</div>
+            <h1>项目大厅</h1>
+            <p>每一条需求都先经过人工核验，再拆成材料清单。找得到的项目，看得见的缺口。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips" id="projectHeadChips"></div>
+            <button class="btn btn-primary btn-lg" type="button" data-nav="publish"><svg class="icon"><use href="#i-plus"></use></svg>发布项目</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container project-page-layout">
+      <aside class="filter-panel" id="projectFilterPanel" aria-label="项目筛选">
+        <div class="filter-head">
+          <strong><svg class="icon"><use href="#i-filter"></use></svg>筛选条件</strong>
+          <button class="text-link" type="button" data-action="reset-project-filters">清空</button>
+          <button class="filter-toggle" type="button" data-action="toggle-project-filters" aria-expanded="false">
+            <span>展开筛选</span>
+            <svg class="icon"><use href="#i-filter"></use></svg>
+          </button>
+        </div>
+        <div class="filter-group">
+          <h4>地区</h4>
+          <div class="filter-options" id="provinceFilters"></div>
+        </div>
+        <div class="filter-group">
+          <h4>材料品类</h4>
+          <div class="filter-options" id="materialFilters"></div>
+        </div>
+        <div class="filter-group">
+          <h4>项目阶段</h4>
+          <div class="filter-options" id="stageFilters"></div>
+        </div>
+        <div class="filter-group">
+          <h4>工程风险等级</h4>
+          <div class="filter-options" id="riskFilters"></div>
+        </div>
+        <div class="filter-tip"><svg class="icon"><use href="#i-info"></use></svg><span>高安全项目仅匹配高品质常规货源，自动屏蔽急售与经济型。</span></div>
+      </aside>
+
+      <section class="project-list" aria-label="项目列表">
+        <div class="list-toolbar">
+          <div class="list-tabs" id="projectStatusTabs" role="group" aria-label="按匹配状态筛选">
+            <button class="list-tab is-active" type="button" data-project-status="all">全部项目</button>
+            <button class="list-tab" type="button" data-project-status="active">匹配中</button>
+            <button class="list-tab" type="button" data-project-status="completed">已完成匹配</button>
+          </div>
+          <div class="list-summary">
+            <span id="projectCount">共 0 个核验项目</span>
+            <select class="select-input" id="projectSort" aria-label="项目排序">
+              <option value="latest">最新发布</option>
+              <option value="deadline">即将截止</option>
+              <option value="budget">预算从高到低</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="list-search-row">
+          <label class="list-search">
+            <svg class="icon"><use href="#i-search"></use></svg>
+            <input class="list-search-input" id="projectSearch" type="search" autocomplete="off" placeholder="搜索项目名称、地区、发布方或材料关键词">
+          </label>
+          <span class="list-search-hint"><svg class="icon"><use href="#i-sparkles"></use></svg>支持多个关键词，用空格分隔</span>
+        </div>
+
+        <div id="projectList"></div>
+        <div class="list-end" id="projectListEnd"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======================= SUPPLY HALL ======================= -->
+  <div class="view" data-view="supply" hidden>
+    <section class="page-head supply-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>货源大厅</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">SUPPLY HALL</div>
+            <h1>货源大厅</h1>
+            <p>只展示通过人工核验的货源。常规供货与急售分区标识，急售会写明原因、批次、质量等级与使用限制。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips" id="supplyHeadChips"></div>
+            <button class="btn btn-primary btn-lg" id="supplyPublishBtn" type="button" data-action="open-listing-modal" data-enterprise-only><svg class="icon"><use href="#i-plus"></use></svg>发布货源</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container project-page-layout supply-page-layout">
+      <aside class="filter-panel" id="supplyFilterPanel" aria-label="货源筛选">
+        <div class="filter-head">
+          <strong><svg class="icon"><use href="#i-filter"></use></svg>筛选条件</strong>
+          <button class="text-link" type="button" data-action="reset-supply-filters">清空</button>
+          <button class="filter-toggle" type="button" data-action="toggle-supply-filters" aria-expanded="false">
+            <span>展开筛选</span>
+            <svg class="icon"><use href="#i-filter"></use></svg>
+          </button>
+        </div>
+        <div class="filter-group">
+          <h4>材料品类</h4>
+          <div class="filter-options" id="supplyCategoryFilters"></div>
+        </div>
+        <div class="filter-group">
+          <h4>地区</h4>
+          <div class="filter-options" id="supplyProvinceFilters"></div>
+        </div>
+        <div class="filter-group">
+          <h4>货源类型</h4>
+          <div class="filter-options" id="supplyTypeFilters"></div>
+        </div>
+        <div class="filter-group">
+          <h4>质量等级</h4>
+          <div class="filter-options" id="supplyQualityFilters"></div>
+        </div>
+        <div class="filter-tip"><svg class="icon"><use href="#i-info"></use></svg><span>急售货源不建议用于桥梁、隧道、主体结构；高安全项目在智能匹配中会自动屏蔽急售与经济型。</span></div>
+      </aside>
+
+      <section class="supply-list" aria-label="货源列表">
+        <div class="list-toolbar">
+          <div class="list-tabs" aria-label="货源说明">
+            <span class="list-tab is-active">已核验货源</span>
+          </div>
+          <div class="list-summary">
+            <span id="supplyCount">共 0 条货源</span>
+            <select class="select-input" id="supplySort" aria-label="货源排序">
+              <option value="newest">最新发布</option>
+              <option value="price-low">报价从低到高</option>
+              <option value="price-high">报价从高到低</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="list-search-row">
+          <label class="list-search">
+            <svg class="icon"><use href="#i-search"></use></svg>
+            <input class="list-search-input" id="supplySearch" type="search" autocomplete="off" placeholder="搜索企业、材料、规格、城市、批次或急售原因">
+          </label>
+          <span class="list-search-hint"><svg class="icon"><use href="#i-sparkles"></use></svg>支持多个关键词，用空格分隔</span>
+        </div>
+
+        <div id="supplyList"></div>
+        <div class="list-end" id="supplyListEnd"></div>
+
+        <section class="my-listings" id="myListingsSection" hidden>
+          <div class="my-submissions-head">
+            <div><span class="mini-kicker">MY SUPPLY LISTINGS</span><h2>我的货源</h2><p>新增或修改货源后需要平台人工核验；核验通过后才会出现在货源大厅。</p></div>
+            <button class="btn btn-outline btn-sm" type="button" data-action="open-listing-modal" data-enterprise-only><svg class="icon"><use href="#i-plus"></use></svg>新增货源</button>
+          </div>
+          <div id="myListings"></div>
+        </section>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======================= PROJECT DETAIL ======================= -->
+  <div class="view" data-view="project" hidden>
+    <div id="projectDetailView"></div>
+  </div>
+
+  <!-- ======================= SMART MATCH ======================= -->
+  <div class="view" data-view="match" hidden>
+    <section class="page-head match-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>智能匹配</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">SMART MATCH</div>
+            <h1>智能匹配</h1>
+            <p>选一个项目、一种材料，按供应规模、地区运距、报价竞争力、质量等级与资质排序供应商。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips" id="matchHeadChips"></div>
+            <button class="btn btn-outline btn-lg" type="button" data-action="open-supplier-modal" data-enterprise-only><svg class="icon"><use href="#i-plus"></use></svg>供应商入驻</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container match-layout">
+      <div class="match-main">
+        <div id="matchControls"></div>
+        <div id="matchResults"></div>
+      </div>
+      <aside class="match-side" id="matchSide"></aside>
+    </div>
+  </div>
+
+  <!-- ======================= CREDIT CENTER ======================= -->
+  <div class="view" data-view="credit" hidden>
+    <section class="page-head credit-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>信用中心</span></div>
+        <div class="page-head-row credit-head-row">
+          <div>
+            <div class="section-kicker">CREDIT CENTER</div>
+            <h1>信用中心</h1>
+            <p>资质、履约、商会荣誉与违规通报，放进同一份可追溯的档案里。</p>
+          </div>
+          <div class="source-card">
+            <span class="source-card-icon"><svg class="icon"><use href="#i-bank"></use></svg></span>
+            <div><small>信用信息来源</small><strong>属地商会公开信息</strong><span>荣誉评比 · 违规通报 · 公示期</span></div>
+          </div>
+        </div>
+        <div class="credit-tabs" aria-label="信用中心分区">
+          <button class="credit-tab is-active" type="button" data-scroll="credit-profile">企业信用档案</button>
+          <button class="credit-tab" type="button" data-scroll="chamber-credit">商会荣誉与通报</button>
+          <button class="credit-tab" type="button" data-scroll="report-flow">举报与核验</button>
+          <button class="credit-tab" type="button" data-scroll="blacklist">黑名单公示</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="credit-page-layout">
+        <div class="credit-main">
+          <section class="credit-directory" id="creditDirectory">
+            <div class="directory-head">
+              <div><span class="mini-kicker">企业信用档案</span><h3>先看商会公开记录，再判断合作是否合适。</h3></div>
+              <label class="directory-search">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <input id="creditSearch" type="search" autocomplete="off" placeholder="搜索企业名称或城市">
+              </label>
+            </div>
+            <div class="directory-meta"><span id="creditCompanyCount"></span><span class="demo-pill">平台数据</span></div>
+            <div class="directory-grid" id="creditCompanyGrid"></div>
+            <div class="directory-more" id="creditDirectoryMore"></div>
+          </section>
+
+          <div id="credit-profile"></div>
+          <div id="chamber-credit"></div>
+          <div id="report-flow"></div>
+        </div>
+
+        <aside class="credit-side" id="creditSide"></aside>
+      </div>
+
+      <div id="blacklist"></div>
+    </div>
+  </div>
+
+  <!-- ======================= PUBLISH ======================= -->
+  <div class="view" data-view="publish" hidden>
+    <section class="page-head publish-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>发布项目需求</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">PUBLISH PROJECT</div>
+            <h1>发布项目需求</h1>
+            <p>上传招标或竞标文件，经过平台人工核验后，需求才会进入项目大厅。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips">
+              <span><b>1</b> 上传标书</span>
+              <span><b>2</b> 人工核验</span>
+              <span><b>3</b> 上线匹配</span>
+              <em>平台数据</em>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container publish-layout">
+      <div class="publish-main">
+        <form class="publish-card" id="publishForm" novalidate>
+          <section class="form-section">
+            <div class="form-section-head">
+              <span class="kicker-index">01</span>
+              <div><h2>项目基本信息</h2><p>项目越清楚，供应商越容易判断能否接单。</p></div>
+            </div>
+            <div class="form-grid">
+              <label class="form-field span-2"><span>项目名称 <em>*</em></span><input id="publishName" name="name" type="text" required placeholder="例如：杭州临平 · 智能装备产业园三期"></label>
+              <label class="form-field"><span>所在城市 <em>*</em></span><select id="publishCity" name="city" required></select></label>
+              <label class="form-field"><span>所在区县</span><input id="publishDistrict" name="district" type="text" placeholder="例如：临平"></label>
+              <label class="form-field"><span>项目阶段 <em>*</em></span><select id="publishStage" name="stage" required></select></label>
+              <label class="form-field"><span>工程风险等级 <em>*</em></span><select id="publishRisk" name="riskLevel" required><option value="low">自建 / 小型工程（可接受经济型）</option><option value="medium" selected>一般房建 / 市政工程（常规质量）</option><option value="high">桥梁 / 隧道 / 主体结构（高安全）</option></select></label>
+              <label class="form-field"><span>项目预算（万元）<em>*</em></span><input id="publishBudget" name="budgetWan" type="number" min="1" step="1" required placeholder="例如：3200"></label>
+              <label class="form-field"><span>报价截止日期 <em>*</em></span><input id="publishDeadline" name="deadline" type="date" required></label>
+              <label class="form-field"><span>发布方 / 单位或个人名称 <em>*</em></span><input id="publishOwner" name="ownerName" type="text" required placeholder="请输入单位或个人名称"></label>
+              <label class="form-field span-2"><span>项目简介</span><textarea id="publishDescription" name="description" rows="3" placeholder="项目位置、施工内容、供货要求、是否接受分批供货等"></textarea></label>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="form-section-head">
+              <span class="kicker-index">02</span>
+              <div><h2>材料需求清单</h2><p>把大项目拆成材料需求，每条需求都会独立形成进度条。</p></div>
+            </div>
+            <div id="materialRows" class="material-rows"></div>
+            <button class="btn btn-outline btn-sm" id="addMaterialBtn" type="button"><svg class="icon"><use href="#i-plus"></use></svg>添加材料需求</button>
+          </section>
+
+          <section class="form-section">
+            <div class="form-section-head">
+              <span class="kicker-index">03</span>
+              <div><h2>真实性凭证</h2><p>上传招标 / 竞标文件，平台人工核验后上线；单个文件不超过 10MB。</p></div>
+            </div>
+            <label class="file-drop" for="publishBidFile">
+              <span class="file-drop-icon"><svg class="icon"><use href="#i-upload"></use></svg></span>
+              <span class="file-drop-copy"><strong>上传招标 / 竞标文件</strong><small>支持 PDF、DOC、DOCX、JPG、PNG，单个文件不超过 10MB</small><b id="publishFileLabel">点击选择文件</b></span>
+              <input id="publishBidFile" name="bidFile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>
+            </label>
+            <label class="check-line"><input id="publishAgree" type="checkbox" required><span>我确认以上信息真实，并同意平台仅提供信息撮合与信用展示服务，不介入交易与资金。</span></label>
+          </section>
+
+          <div class="form-actions">
+            <span class="form-note"><svg class="icon"><use href="#i-shield-check"></use></svg>提交后进入人工核验队列，核验通过后才会出现在项目大厅。</span>
+            <button class="btn btn-primary btn-lg" type="submit"><svg class="icon"><use href="#i-file-check"></use></svg>提交人工核验</button>
+          </div>
+        </form>
+
+        <section class="my-submissions">
+          <div class="my-submissions-head">
+            <div><span class="mini-kicker">MY SUBMISSIONS</span><h2>我的提交</h2><p>这里会显示你提交的项目，提交后由管理员人工核验。</p></div>
+            <span class="demo-pill" id="saveModePill">本机保存</span>
+          </div>
+          <div id="mySubmissions"></div>
+        </section>
+      </div>
+
+      <aside class="publish-side">
+        <section class="side-card ai-extract-card">
+          <div class="side-head"><span class="ai-side-icon"><svg class="icon"><use href="#i-scan"></use></svg></span><strong>标书辅助识别</strong><span class="demo-pill" id="aiExtractPill">演示规则</span></div>
+          <p class="side-note" id="aiExtractNote">粘贴招标或竞标文件中的项目信息与材料段落，自动填入左侧表单。当前为本地规则演示，配置大模型接口后会自动切换。</p>
+          <textarea class="textarea" id="bidText" rows="7" placeholder="项目名称：杭州临平智能装备产业园三期&#10;项目地点：浙江杭州临平&#10;预算：3600万元&#10;材料需求：螺纹钢 HRB400 8000吨，商品混凝土 C35 50000m³，盘扣式脚手架 900吨。"></textarea>
+          <div class="extract-actions">
+            <button class="btn btn-outline btn-sm" type="button" data-action="fill-bid-example">填入示例</button>
+            <button class="btn btn-primary btn-sm" type="button" data-action="parse-bid" id="parseBidBtn"><svg class="icon"><use href="#i-sparkles"></use></svg>识别并填入</button>
+          </div>
+        </section>
+
+        <section class="side-card">
+          <span class="mini-kicker">核验流程</span>
+          <h3>从提交到上线</h3>
+          <ol class="simple-steps">
+            <li><span>01</span><div><strong>提交材料</strong><p>填写项目与材料清单，上传标书。</p></div></li>
+            <li><span>02</span><div><strong>人工核验</strong><p>平台核对文件与项目信息，确认需求真实。</p></div></li>
+            <li><span>03</span><div><strong>上线匹配</strong><p>项目进入项目大厅，供应商按材料缺口匹配。</p></div></li>
+          </ol>
+        </section>
+
+        <section class="side-card cta-side">
+          <span class="mini-kicker">平台边界</span>
+          <h3>只做信息撮合，不碰交易资金</h3>
+          <p>平台不设支付担保、不做资金池、不介入履约。交易与履约由双方线下自主完成。</p>
+          <button class="btn btn-outline btn-sm" type="button" data-nav="credit">查看信用规则 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ======================= AUTH ======================= -->
+  <div class="view" data-view="auth" hidden>
+    <section class="auth-shell">
+      <div class="container auth-grid">
+        <div class="auth-intro">
+          <div class="section-kicker">ACCOUNT &amp; ACCESS</div>
+          <h1>企业 / 个人账号<br>与管理员入口</h1>
+          <p>企业负责人使用手机号、邮箱和密码登录，手机号验证码用于注册与找回密码；任一企业负责人都可以审批其他个人用户的加入或退出申请。</p>
+          <div class="auth-points">
+            <div class="auth-point">
+              <span>01</span>
+              <div><strong>企业账号</strong><small>注册需手机号、邮箱、手机验证码和密码；企业以统一社会信用代码识别，所有负责人共享同一企业数据。</small></div>
+            </div>
+            <div class="auth-point">
+              <span>02</span>
+              <div><strong>个人账号</strong><small>同样使用手机号 + 邮箱 + 密码；可用于农村自建房等小型建材需求发布与信用线索提交。</small></div>
+            </div>
+            <div class="auth-point">
+              <span>03</span>
+              <div><strong>管理员</strong><small>个人注册时可勾选申请平台管理员，由平台总管理审批；通过后手机号 / 邮箱登录即拥有管理员页面。管理员同时保留个人功能，但不能加入企业。</small></div>
+            </div>
+          </div>
+          <div class="auth-intro-actions">
+            <button class="btn btn-outline btn-sm" type="button" data-nav="home">先逛逛平台 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </div>
+
+        <section class="auth-card" aria-live="polite">
+          <div class="auth-kind-tabs" role="tablist" aria-label="账号类型">
+            <button class="auth-kind-tab is-active" type="button" data-auth-kind="enterprise" role="tab" aria-selected="true">
+              <svg class="icon"><use href="#i-building"></use></svg>
+              <span><strong>企业</strong><small>项目方 / 供应商</small></span>
+            </button>
+            <button class="auth-kind-tab" type="button" data-auth-kind="individual" role="tab" aria-selected="false">
+              <svg class="icon"><use href="#i-users"></use></svg>
+              <span><strong>个人</strong><small>小型需求 / 管理员</small></span>
+            </button>
+          </div>
+
+          <div class="auth-card-head">
+            <span class="mini-kicker" id="authKicker">ENTERPRISE LOGIN</span>
+            <h2 id="authTitle">企业密码登录</h2>
+            <p id="authSubtitle">使用邮箱或手机号加密码登录企业账号；手机号也可以改用短信验证码登录。</p>
+          </div>
+
+          <div class="auth-message" id="authMessage" hidden></div>
+          <div class="auth-demo-code" id="authDemoCode" hidden></div>
+
+          <div id="authEnterprisePanel">
+            <div class="auth-tabs" role="tablist" aria-label="企业账号">
+              <button class="auth-tab is-active" type="button" data-auth-tab="password" role="tab">密码登录</button>
+              <button class="auth-tab" type="button" data-auth-tab="code" role="tab">短信登录</button>
+              <button class="auth-tab" type="button" data-auth-tab="register" role="tab">注册企业</button>
+            </div>
+
+            <form id="authLoginForm" class="auth-form" novalidate>
+              <label class="form-field">
+                <span>邮箱 / 手机号 <em>*</em></span>
+                <input id="authLoginIdentifier" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="例如：name@example.com 或 13800000000">
+                <small class="helper-text">邮箱和手机号都可以作为登录账号；密码不再通过邮件发送。</small>
+              </label>
+              <label class="form-field">
+                <span>密码 <em>*</em></span>
+                <input id="authLoginPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="64" placeholder="请输入密码">
+              </label>
+              <button class="btn btn-primary auth-submit" id="authLoginSubmit" type="submit">密码登录</button>
+              <div class="auth-inline-links">
+                <button class="text-link auth-forgot-link" type="button" data-auth-action="forgot">忘记密码？</button>
+                <span>用短信验证码登录请切换上方“短信登录”</span>
+              </div>
+            </form>
+
+            <form id="authCodeLoginForm" class="auth-form" hidden novalidate>
+              <label class="form-field">
+                <span>手机号 <em>*</em></span>
+                <input id="authCodeLoginPhone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="请输入注册手机号">
+                <small class="helper-text">短信验证码只发送到手机号。</small>
+              </label>
+              <label class="form-field">
+                <span>验证码 <em>*</em></span>
+                <div class="code-input-row">
+                  <input id="authCodeLoginCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 位验证码">
+                  <button class="btn btn-outline btn-sm code-send-btn" id="authCodeLoginSendCode" type="button">获取验证码</button>
+                </div>
+                <small class="helper-text">验证码 5 分钟内有效；正式接入阿里云短信后不再显示演示验证码。</small>
+              </label>
+              <button class="btn btn-primary auth-submit" id="authCodeLoginSubmit" type="submit">短信验证码登录</button>
+            </form>
+
+            <form id="authRegisterForm" class="auth-form" hidden novalidate>
+              <div class="form-grid">
+                <label class="form-field span-2">
+                  <span>企业名称 <em>*</em></span>
+                  <input id="authRegisterCompany" type="text" autocomplete="organization" required placeholder="请输入企业全称">
+                </label>
+                <label class="form-field span-2">
+                  <span>统一社会信用代码 <em>*</em></span>
+                  <input id="authRegisterCreditCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="18" required placeholder="18 位统一社会信用代码">
+                  <small class="helper-text">企业以统一社会信用代码识别；企业名称作为展示名。</small>
+                </label>
+                <label class="form-field">
+                  <span>所在城市 <em>*</em></span>
+                  <select id="authRegisterCity" required>
+                    <option value="">请选择所在城市</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>负责人姓名 <em>*</em></span>
+                  <input id="authRegisterName" type="text" autocomplete="name" required placeholder="例如：小明">
+                </label>
+                <label class="form-field">
+                  <span>手机号 <em>*</em></span>
+                  <input id="authRegisterPhone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="11 位手机号">
+                </label>
+                <label class="form-field">
+                  <span>邮箱 <em>*</em></span>
+                  <input id="authRegisterEmail" type="email" autocomplete="email" required placeholder="用于登录，不发邮件">
+                </label>
+                <label class="form-field span-2">
+                  <span>手机验证码 <em>*</em></span>
+                  <div class="code-input-row">
+                    <input id="authRegisterCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 位验证码">
+                    <button class="btn btn-outline btn-sm code-send-btn" id="authRegisterSendCode" type="button">获取验证码</button>
+                  </div>
+                  <small class="helper-text">验证码只发送到手机号；该手机号用于登录、找回密码。</small>
+                </label>
+                <label class="form-field span-2">
+                  <span>登录密码 <em>*</em></span>
+                  <input id="authRegisterPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="64" placeholder="8-64 位，需包含字母和数字">
+                </label>
+              </div>
+              <div class="auth-company-hint" id="authCompanyHint">企业名称与统一社会信用代码将用于企业身份确认；若平台尚未查到该企业，会先标记为“待审核”，由平台管理员核验。</div>
+              <button class="btn btn-primary auth-submit" id="authRegisterSubmit" type="submit">注册企业并登录</button>
+              <p class="auth-footnote">如果该企业已有第一负责人，将建立“加入申请”，由任一企业负责人审核同意后开放企业功能；未通过前账号可以登录，但企业功能暂时关闭。</p>
+            </form>
+          </div>
+
+          <div id="authIndividualPanel" hidden>
+            <div class="auth-tabs" role="tablist" aria-label="个人账号">
+              <button class="auth-tab is-active" type="button" data-auth-tab="password" role="tab">密码登录</button>
+              <button class="auth-tab" type="button" data-auth-tab="code" role="tab">短信登录</button>
+              <button class="auth-tab" type="button" data-auth-tab="register" role="tab">注册个人</button>
+            </div>
+
+            <form id="authIndividualLoginForm" class="auth-form" novalidate>
+              <label class="form-field" id="authIndividualIdentifierField">
+                <span>邮箱 / 手机号 <em>*</em></span>
+                <input id="authIndividualIdentifier" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="例如：name@example.com 或 13800000000">
+              </label>
+              <label class="form-field" id="authIndividualPasswordField">
+                <span>密码 <em>*</em></span>
+                <input id="authIndividualPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="64" placeholder="请输入密码">
+              </label>
+              <button class="btn btn-primary auth-submit" id="authIndividualLoginSubmit" type="submit">密码登录</button>
+              <div class="auth-inline-links">
+                <button class="text-link auth-forgot-link" type="button" data-auth-action="forgot">忘记密码？</button>
+                <span>个人账号也可发布农村自建房等小型建材需求</span>
+              </div>
+            </form>
+
+            <form id="authIndividualCodeLoginForm" class="auth-form" hidden novalidate>
+              <label class="form-field">
+                <span>手机号 <em>*</em></span>
+                <input id="authIndividualCodePhone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="请输入注册手机号">
+              </label>
+              <label class="form-field">
+                <span>验证码 <em>*</em></span>
+                <div class="code-input-row">
+                  <input id="authIndividualCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 位验证码">
+                  <button class="btn btn-outline btn-sm code-send-btn" id="authIndividualSendCode" type="button">获取验证码</button>
+                </div>
+              </label>
+              <button class="btn btn-primary auth-submit" id="authIndividualCodeSubmit" type="submit">短信验证码登录</button>
+            </form>
+
+            <form id="authIndividualRegisterForm" class="auth-form" hidden novalidate>
+              <div class="form-grid">
+                <label class="form-field">
+                  <span>姓名 <em>*</em></span>
+                  <input id="authIndividualRegisterName" type="text" autocomplete="name" required placeholder="请输入姓名">
+                </label>
+                <label class="form-field">
+                  <span>所在城市 <em>*</em></span>
+                  <select id="authIndividualRegisterCity" required>
+                    <option value="">请选择所在城市</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>手机号 <em>*</em></span>
+                  <input id="authIndividualRegisterPhone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="11 位手机号">
+                </label>
+                <label class="form-field">
+                  <span>邮箱 <em>*</em></span>
+                  <input id="authIndividualRegisterEmail" type="email" autocomplete="email" required placeholder="用于登录，不发邮件">
+                </label>
+                <label class="form-field span-2">
+                  <span>手机验证码 <em>*</em></span>
+                  <div class="code-input-row">
+                    <input id="authIndividualRegisterCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 位验证码">
+                    <button class="btn btn-outline btn-sm code-send-btn" id="authIndividualRegisterSendCode" type="button">获取验证码</button>
+                  </div>
+                </label>
+                <label class="form-field span-2">
+                  <span>登录密码 <em>*</em></span>
+                  <input id="authIndividualRegisterPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="64" placeholder="8-64 位，需包含字母和数字">
+                </label>
+              </div>
+              <label class="auth-admin-toggle">
+                <input type="checkbox" id="authIndividualApplyAdmin">
+                <span>
+                  <strong>申请平台管理员</strong>
+                  <small>仅个人注册可选；提交后由平台总管理审批。审批通过后，用该手机号或邮箱登录会拥有管理员页面；管理员只保留个人身份，不加入企业。</small>
+                </span>
+              </label>
+              <button class="btn btn-primary auth-submit" id="authIndividualRegisterSubmit" type="submit">注册个人并登录</button>
+              <p class="auth-footnote">个人账号可以发布农村自建房等小型建材需求、提交信用线索；供应商入驻与锁定供货仅对企业账号开放。</p>
+            </form>
+          </div>
+
+          <div id="authResetPanel" hidden>
+            <form id="authResetForm" class="auth-form" novalidate>
+              <div class="auth-company-hint" id="authResetHint">输入注册邮箱或手机号，验证码会发送到该账号绑定的手机号。</div>
+              <label class="form-field">
+                <span>邮箱 / 手机号 <em>*</em></span>
+                <input id="authResetIdentifier" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="请输入注册邮箱或手机号">
+              </label>
+              <label class="form-field">
+                <span>手机验证码 <em>*</em></span>
+                <div class="code-input-row">
+                  <input id="authResetCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 位验证码">
+                  <button class="btn btn-outline btn-sm code-send-btn" id="authResetSendCode" type="button">获取验证码</button>
+                </div>
+              </label>
+              <label class="form-field">
+                <span>新密码 <em>*</em></span>
+                <input id="authResetPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="64" placeholder="8-64 位，需包含字母和数字">
+              </label>
+              <button class="btn btn-primary auth-submit" id="authResetSubmit" type="submit">重置密码</button>
+              <div class="auth-inline-links">
+                <button class="text-link" type="button" data-auth-action="back-to-login">返回登录</button>
+                <span>密码重置只通过绑定手机号验证，不发送邮件</span>
+              </div>
+            </form>
+          </div>
+
+          <p class="auth-footnote">邮箱不发送验证码，手机号验证码由服务端通过短信网关发送；平台管理员使用已审批的个人账号登录。</p>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= ACCOUNT ======================= -->
+  <div class="view" data-view="account" hidden>
+    <section class="page-head account-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>个人中心</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">ACCOUNT CENTER</div>
+            <h1>个人中心</h1>
+            <p>管理你的个人身份、平台管理员申请和企业加入 / 退出。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="container enterprise-layout">
+      <div id="accountContent"></div>
+    </div>
+  </div>
+
+  <!-- ======================= ENTERPRISE ======================= -->
+  <div class="view" data-view="enterprise" hidden>
+    <section class="page-head enterprise-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>企业后台</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">ENTERPRISE WORKSPACE</div>
+            <h1>企业后台</h1>
+            <p>同一家企业的负责人共享项目、货源、报价、锁定供货和信用记录；每条数据保留创建人。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips" id="enterpriseHeadChips"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="container enterprise-layout">
+      <div id="enterpriseContent"></div>
+    </div>
+  </div>
+
+  <!-- ======================= WORKBENCH ======================= -->
+  <div class="view" data-view="workbench" hidden>
+    <section class="page-head workbench-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>平台工作台</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">OPERATIONS</div>
+            <h1>平台工作台</h1>
+            <p>平台运营入口：企业审核与信用核验、项目核验、供应商入驻审核、货源挂单核验、商会公告归档、举报与更新线索处理。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips" id="workbenchChips"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container workbench-layout">
+      <div class="workbench-main">
+        <section class="workbench-card" data-superadmin-only hidden>
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">平台管理员</span><h2>管理员申请与账号</h2><p>仅总管理可见。审批个人注册时提交的管理员申请；撤销后账号仍保留个人身份，但失去管理员页面。</p></div>
+            <span class="demo-pill">总管理</span>
+          </div>
+          <div id="wbAdminApplications"></div>
+          <div id="wbAdminAccounts"></div>
+        </section>
+
+        <section class="workbench-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">项目核验</span><h2>待核验项目</h2><p>新提交的项目需要人工核验，通过后才会进入项目大厅。</p></div>
+            <span class="demo-pill">人工核验</span>
+          </div>
+          <div id="wbPendingProjects"></div>
+        </section>
+
+        <section class="workbench-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">企业核验</span><h2>待审核企业</h2><p>企业名称与统一社会信用代码先由平台核验；待审核、待评级企业通过后才开放企业功能。</p></div>
+            <span class="demo-pill">平台审核</span>
+          </div>
+          <div id="wbPendingEnterprises"></div>
+        </section>
+
+        <section class="workbench-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">供应商入驻</span><h2>待核验供应商</h2><p>提交的供应能力先进入待核验队列，通过后才进入智能匹配与信用档案。</p></div>
+            <span class="demo-pill">人工核验</span>
+          </div>
+          <div id="wbPendingSuppliers"></div>
+        </section>
+
+        <section class="workbench-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">货源核验</span><h2>待核验货源</h2><p>新增或修改的货源挂单需要人工核验；核验通过后才进入货源大厅与智能匹配。</p></div>
+            <span class="demo-pill">人工核验</span>
+          </div>
+          <div id="wbPendingOffers"></div>
+        </section>
+
+        <section class="workbench-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">举报与更新</span><h2>待核验线索</h2><p>来自公开页面的举报与信用档案更新申请，核验后更新状态。</p></div>
+            <span class="demo-pill">本机 / 服务端</span>
+          </div>
+          <div id="wbPendingCredit"></div>
+        </section>
+
+        <section class="workbench-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">RECENT ARCHIVE</span><h2>最近归档的商会记录</h2><p>已关联真实原文链接的记录会在这里显示，方便核对来源与归档时间。</p></div>
+            <span class="demo-pill">来源可追溯</span>
+          </div>
+          <div id="wbRecentChamber"></div>
+        </section>
+      </div>
+
+      <aside class="workbench-side">
+        <section class="workbench-card source-import-card">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">真实来源</span><h2>商会公告导入</h2><p>粘贴属地商会 / 协会官网公告链接，解析标题与日期；人工核对后再归档。</p></div>
+          </div>
+          <form id="chamberImportForm" novalidate>
+            <label class="form-field"><span>公告原文链接</span>
+              <div class="source-url-row">
+                <input id="wbSourceUrl" type="url" placeholder="https://...">
+                <button class="btn btn-primary btn-sm" type="button" id="wbFetchSource"><svg class="icon"><use href="#i-link"></use></svg>解析原文</button>
+              </div>
+            </label>
+            <div class="source-fetch-status" id="wbFetchStatus">尚未解析。支持公开 HTML 公告页面；部分动态加载页面需手动补充正文。</div>
+            <div class="form-grid">
+              <label class="form-field span-2"><span>公告标题</span><input id="wbSourceTitle" type="text" placeholder="解析后自动填入，也可以手动填写"></label>
+              <label class="form-field"><span>发布日期</span><input id="wbSourceDate" type="date"></label>
+              <label class="form-field"><span>来源</span><input id="wbSourcePublisher" type="text" placeholder="例如：属地商会官网"></label>
+              <label class="form-field"><span>关联企业 <em>*</em></span><select id="wbSourceCompany" required></select></label>
+              <label class="form-field"><span>记录类型 <em>*</em></span><select id="wbSourceType" required><option value="honor">荣誉评比</option><option value="warning">违规通报</option></select></label>
+              <label class="form-field"><span>公示期 / 有效期</span><input id="wbSourceValidUntil" type="date"></label>
+              <label class="form-field"><span>状态</span><select id="wbSourceStatus"><option value="已公示">已公示</option><option value="有效">有效</option><option value="已整改">已整改</option><option value="已通报">已通报</option><option value="已过期">已过期</option></select></label>
+              <label class="form-field span-2"><span>摘要 / 说明</span><textarea id="wbSourceSummary" rows="4" placeholder="可粘贴公告正文摘要，或由解析结果自动填入"></textarea></label>
+            </div>
+            <input id="wbSourceFinalUrl" type="hidden">
+            <div class="form-actions">
+              <span class="form-note"><svg class="icon"><use href="#i-info"></use></svg>仅归档公开公告；平台保留原文链接与更新时间。</span>
+              <button class="btn btn-primary btn-sm" type="submit"><svg class="icon"><use href="#i-check"></use></svg>保存为档案记录</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="side-card" id="wbAiCard"></section>
+        <section class="side-card" id="wbModeCard"></section>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="brand brand-footer">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="assets/brand-icon.png" alt="">
+          </span>
+          <span class="brand-text"><strong>寻建</strong><small>XUNJIAN</small></span>
+        </div>
+        <p>不做交易，只做精准对接。<br>让每一家供应商、每一批建材，都经得起一轮轮检查。</p>
+        <span class="footer-chip"><svg class="icon"><use href="#i-no-wallet"></use></svg>平台不介入交易与资金</span>
+      </div>
+      <div class="footer-cols">
+        <div><h4>平台</h4><button type="button" data-nav="projects">项目大厅</button><button type="button" data-nav="supply">货源大厅</button><button type="button" data-nav="match">智能匹配</button><button type="button" data-nav="credit">信用中心</button><button type="button" data-action="open-supplier-modal" data-enterprise-only>供应商入驻</button><button type="button" data-nav="workbench" data-admin-only hidden>平台工作台</button></div>
+        <div><h4>能力</h4><span>进度条式需求拆解</span><span>供需规模智能匹配</span><span>货源质量分级与急售标识</span><span>商会信用归档</span><span>标书信息抽取</span></div>
+        <div><h4>边界</h4><span>不做交易担保</span><span>不设资金池</span><span>不介入履约</span><span>信息撮合服务</span></div>
+        <div><h4>数据</h4><span id="footerStorageText">数据保存在本机浏览器</span><span>项目 / 货源 / 报价 / 信用由账号提交</span><button type="button" data-action="reset-demo" data-admin-only hidden>清空业务数据</button></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 寻建 XUNJIAN · 建筑建材智能撮合平台</span><span>平台信息不构成任何商业承诺 · 商会信息以原始公开公告为准</span></div>
+  </div>
+</footer>
+
+<!-- AI assistant -->
+<div class="ai-assistant" id="aiAssistant">
+  <section class="ai-assistant-panel" id="aiAssistantPanel" hidden aria-label="寻建小寻 AI 助手">
+    <header class="ai-panel-head">
+      <div class="ai-panel-identity">
+        <span class="ai-mini-orb" aria-hidden="true"></span>
+        <div>
+          <strong>寻建小寻</strong>
+          <small id="aiPanelStatus">平台使用 · 项目理解 · 审核辅助</small>
+        </div>
+      </div>
+      <button class="ai-panel-close" type="button" id="aiPanelClose" aria-label="关闭 AI 助手">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </header>
+    <div class="ai-message-list" id="aiMessages" aria-live="polite"></div>
+    <div class="ai-suggestion-row" id="aiSuggestions"></div>
+    <form class="ai-chat-form" id="aiChatForm">
+      <textarea id="aiChatInput" rows="2" maxlength="2000" placeholder="问平台怎么用、项目怎么看，或让我润色货源描述…"></textarea>
+      <button class="ai-send-btn" id="aiChatSend" type="submit" aria-label="发送问题">
+        <svg class="icon"><use href="#i-arrow"></use></svg>
+      </button>
+    </form>
+    <p class="ai-panel-note">AI 只提供辅助建议，不直接修改数据、不替代人工审核；企业、项目、货源和信用审核以平台实际结论为准。</p>
+  </section>
+  <button class="ai-assistant-ball" id="aiAssistantBall" type="button" aria-label="打开寻建小寻 AI 助手" aria-expanded="false">
+    <span class="ai-float-orb" aria-hidden="true">
+      <img class="ai-avatar-frame ai-avatar-stand" src="assets/ai-xiaoxun-stand.png" alt="">
+      <img class="ai-avatar-frame ai-avatar-wave" src="assets/ai-xiaoxun-wave.png" alt="">
+    </span>
+    <span class="ai-ball-badge">AI</span>
+  </button>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modalRoot" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" type="button" data-action="close-modal" aria-label="关闭弹窗">
+      <svg class="icon"><use href="#i-close"></use></svg>
+    </button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

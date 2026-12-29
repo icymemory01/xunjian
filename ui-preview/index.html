@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ocean">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="寻建——建筑建材智能撮合与信用背书平台，UI 配色设计预览。">
+  <title>寻建 · UI 设计预览</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- SVG icon sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3z"/><path d="M8.8 12.2l2.1 2.1 4.3-4.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 6.8"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.6 2.6 5.4-5.6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 10-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V9l8-5v17M12 21V4l8 4v13M2 21h20"/><path d="M7 12h2M7 16h2M15 10h2M15 14h2M15 18h2"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4.3 7.7L12 12l7.7-4.3M12 12v9"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6L5 16z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-file-check" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8l-5-5z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.2 16H2.8L12 3.5z"/><path d="M12 9v4.5M12 17h.01"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5 5 2.5-1.5-7.8"/><path d="M10 9l1.4 1.4L14 7.8"/></symbol>
+  <symbol id="i-no-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 016.5 5H18a1 1 0 011 1v2"/><path d="M4 7.5v10A2.5 2.5 0 006.5 20H20V9H6.5A2.5 2.5 0 014 7.5z"/><path d="M15.5 13h1.5M3 3l18 18"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.1 0l2-2a5 5 0 00-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 00-7.1 0l-2 2A5 5 0 0012 20.1l1.1-1.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 00-4-4H7a4 4 0 00-4 4V20"/><circle cx="9" cy="7" r="3.5"/><path d="M17 4.2a3.5 3.5 0 010 6.8M21 20v-1.5a4 4 0 00-3-3.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M4 9h16M5 9v9M9 9v9M15 9v9M19 9v9M3 21h18"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 16V6h11v10M14 9h4l3 4v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8M12 8v8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 5h11l-2 3 2 3H5"/></symbol>
+</svg>
+
+<!-- Design preview chrome -->
+<div class="preview-bar">
+  <div class="preview-brand">
+    <span class="preview-symbol">寻</span>
+    <span class="preview-label">UI 设计预览</span>
+    <span class="preview-version">v0.1</span>
+  </div>
+  <div class="theme-switcher" aria-label="切换配色方案">
+    <button class="theme-option" type="button" data-theme-option="ocean" aria-pressed="true" title="快捷键 1">
+      <span class="theme-dots"><i style="--dot:#1B4FD8"></i><i style="--dot:#0A3158"></i><i style="--dot:#E9A53A"></i></span>
+      <span><b>A</b> 苍穹蓝</span>
+    </button>
+    <button class="theme-option" type="button" data-theme-option="evergreen" aria-pressed="false" title="快捷键 2">
+      <span class="theme-dots"><i style="--dot:#0F6652"></i><i style="--dot:#0C3A2E"></i><i style="--dot:#D4A24C"></i></span>
+      <span><b>B</b> 青岩绿</span>
+    </button>
+    <button class="theme-option" type="button" data-theme-option="terracotta" aria-pressed="false" title="快捷键 3">
+      <span class="theme-dots"><i style="--dot:#B5502E"></i><i style="--dot:#5C2818"></i><i style="--dot:#1E6C71"></i></span>
+      <span><b>C</b> 赤陶暖</span>
+    </button>
+  </div>
+  <div class="preview-note">演示数据 · 交互为设计预览</div>
+</div>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <button class="brand" type="button" data-nav="home" aria-label="返回首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40">
+          <rect x="8" y="8" width="12.5" height="12.5" rx="3"/>
+          <rect x="19.5" y="19.5" width="12.5" height="12.5" rx="3"/>
+          <path d="M17 17l6 6"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>寻建</strong><small>XUNJIAN</small></span>
+    </button>
+
+    <nav class="site-nav" id="siteNav" aria-label="主导航">
+      <button class="nav-link is-active" type="button" data-nav="home">首页</button>
+      <button class="nav-link" type="button" data-nav="projects">项目大厅</button>
+      <button class="nav-link" type="button" data-nav="credit">信用中心</button>
+      <button class="nav-link" type="button" data-demo="AI 匹配能力将在正式版接入，本次先展示界面结构">AI 匹配</button>
+    </nav>
+
+    <div class="header-actions">
+      <button class="btn btn-ghost btn-sm header-login" type="button" data-demo="登录入口将在正式版接入">登录</button>
+      <button class="btn btn-primary btn-sm header-cta" type="button" data-demo="发布需求表单将在确认设计后制作">发布需求</button>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="siteNav">
+        <svg class="icon icon-menu"><use href="#i-menu"></use></svg>
+        <svg class="icon icon-close"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ======================= HOME ======================= -->
+  <div class="view is-active" data-view="home">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="hero-ring hero-ring-one" aria-hidden="true"></div>
+      <div class="hero-ring hero-ring-two" aria-hidden="true"></div>
+      <span class="hero-glyph" aria-hidden="true">寻</span>
+
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span>建筑建材智能撮合与信用背书平台</div>
+          <h1>不做交易，<br><span class="hero-em">只做精准对接。</span></h1>
+          <p class="hero-lead">把项目需求拆成看得见的建材清单，用 AI 算清规模、地区与利润的适配度；再把资质、履约与属地商会的评优、通报，收进一份可追溯的信用档案。</p>
+          <div class="hero-actions">
+            <button class="btn btn-accent btn-lg" type="button" data-demo="发布需求表单将在确认设计后制作">
+              发布项目需求
+              <svg class="icon"><use href="#i-arrow"></use></svg>
+            </button>
+            <button class="btn btn-on-dark btn-lg" type="button" data-nav="projects">
+              浏览项目大厅
+              <svg class="icon"><use href="#i-arrow-up-right"></use></svg>
+            </button>
+          </div>
+          <ul class="hero-trust">
+            <li><svg class="icon"><use href="#i-check-circle"></use></svg>标书人工核验</li>
+            <li><svg class="icon"><use href="#i-check-circle"></use></svg>商会信用归档</li>
+            <li><svg class="icon"><use href="#i-check-circle"></use></svg>平台不碰资金</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-label="产品界面示意">
+          <div class="hero-card">
+            <div class="hero-card-head">
+              <div class="card-label"><span class="pulse-dot"></span>项目需求 · 演示</div>
+              <span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>已人工核验</span>
+            </div>
+            <h3>杭州临平 · 智能装备产业园二期</h3>
+            <div class="card-meta">
+              <span><svg class="icon"><use href="#i-pin"></use></svg>浙江杭州</span>
+              <span>主体施工</span>
+              <span>预算 3,200 万</span>
+            </div>
+            <div class="card-divider"></div>
+
+            <div class="material-row">
+              <div class="material-top"><span>螺纹钢 <small>HRB400</small></span><strong>60%</strong></div>
+              <div class="progress"><span style="--value:60%"></span></div>
+              <div class="material-bottom"><span>已锁定 6,000 吨</span><span>还差 4,000 吨</span></div>
+            </div>
+            <div class="material-row">
+              <div class="material-top"><span>商品混凝土 <small>C35</small></span><strong>35%</strong></div>
+              <div class="progress"><span style="--value:35%"></span></div>
+              <div class="material-bottom"><span>已锁定 14,700 m³</span><span>还差 27,300 m³</span></div>
+            </div>
+            <div class="material-row">
+              <div class="material-top"><span>盘扣式脚手架</span><strong>20%</strong></div>
+              <div class="progress"><span style="--value:20%"></span></div>
+              <div class="material-bottom"><span>已锁定 240 吨</span><span>还差 960 吨</span></div>
+            </div>
+
+            <div class="hero-card-foot">
+              <span>3 项材料待匹配</span>
+              <button class="link-like" type="button" data-nav="projects">查看完整清单 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+            </div>
+          </div>
+
+          <div class="float-card match-float">
+            <div class="float-head">
+              <span class="spark-badge"><svg class="icon"><use href="#i-sparkles"></use></svg></span>
+              <span>寻建智配</span>
+              <strong class="match-score">94%</strong>
+            </div>
+            <div class="float-supplier">
+              <span class="supplier-avatar">恒</span>
+              <div><strong>浙江恒筑钢铁</strong><small>杭州 · 月供 1.2 万吨</small></div>
+            </div>
+            <div class="float-reasons"><span>规模适配</span><span>运距 38km</span><span>资质达标</span></div>
+          </div>
+
+          <div class="float-card chamber-float">
+            <span class="float-icon"><svg class="icon"><use href="#i-award"></use></svg></span>
+            <div>
+              <small>商会信用 · 已归档</small>
+              <strong>年度诚信经营示范企业</strong>
+              <span>属地商会公示 · 演示数据</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search -->
+    <div class="search-wrap">
+      <div class="container">
+        <div class="search-panel">
+          <div class="search-tabs" role="tablist" aria-label="搜索类型">
+            <button class="search-tab is-active" type="button" data-search-tab="项目">找项目</button>
+            <button class="search-tab" type="button" data-search-tab="材料">找材料</button>
+            <button class="search-tab" type="button" data-search-tab="供应商">找供应商</button>
+            <span class="search-hint"><svg class="icon"><use href="#i-sparkles"></use></svg>AI 可按品类、数量与地域理解需求</span>
+          </div>
+          <form class="search-form" id="searchForm">
+            <div class="search-input-wrap">
+              <svg class="icon"><use href="#i-search"></use></svg>
+              <input class="search-input" id="searchInput" type="search" autocomplete="off" placeholder="输入项目、材料或地区，例如：杭州 螺纹钢" aria-label="搜索项目、材料或地区">
+            </div>
+            <button class="btn btn-primary" type="submit">开始寻找 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </form>
+          <div class="search-hot">
+            <span>热门：</span>
+            <button type="button" data-hot="杭州 螺纹钢">杭州 螺纹钢</button>
+            <button type="button" data-hot="宁波 钢结构">宁波 钢结构</button>
+            <button type="button" data-hot="苏州 防水卷材">苏州 防水卷材</button>
+            <button type="button" data-hot="绍兴 水泥">绍兴 水泥</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <section class="stats-band" aria-label="平台概览数据">
+      <div class="container">
+        <div class="stats-row">
+          <span class="demo-stamp">以下为演示数据</span>
+          <div class="stat-item"><strong>128<small>个</small></strong><span>已核验项目</span></div>
+          <div class="stat-item"><strong>96<small>份</small></strong><span>企业信用档案</span></div>
+          <div class="stat-item"><strong>42<small>条</small></strong><span>商会公示记录</span></div>
+          <div class="stat-item"><strong>¥0</strong><span>平台经手交易资金</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section class="section section-projects">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker"><span class="kicker-index">01</span>真实商机池</div>
+          <div class="heading-row">
+            <h2>需求拆到材料，<br>进度条看到缺口。</h2>
+            <p>项目发布后先核验标书，再把建材需求拆成明细。已锁定多少、还差多少、完成到哪一步，一条进度条说清楚。<br><button class="text-link" type="button" data-nav="projects">进入项目大厅 <svg class="icon"><use href="#i-arrow"></use></svg></button></p>
+          </div>
+        </div>
+
+        <div class="project-showcase">
+          <article class="project-feature">
+            <div class="project-feature-head">
+              <div>
+                <div class="tag-row">
+                  <span class="tag">主体施工</span>
+                  <span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span>
+                  <span class="status-chip neutral">演示项目</span>
+                </div>
+                <h3>杭州临平 · 智能装备产业园二期</h3>
+                <div class="project-meta">
+                  <span><svg class="icon"><use href="#i-pin"></use></svg>浙江杭州 · 临平</span>
+                  <span><svg class="icon"><use href="#i-clock"></use></svg>发布于 12-12</span>
+                </div>
+              </div>
+              <div class="project-budget"><small>项目预算</small><strong>¥3,200<small>万</small></strong></div>
+            </div>
+
+            <div class="material-list">
+              <div class="material-tile">
+                <div class="tile-top"><span>螺纹钢</span><strong>60%</strong></div>
+                <div class="tile-sub">HRB400 · 10,000 吨</div>
+                <div class="progress"><span style="--value:60%"></span></div>
+                <div class="tile-foot"><span>已锁定 6,000 吨</span><span>还差 4,000 吨</span></div>
+              </div>
+              <div class="material-tile">
+                <div class="tile-top"><span>商品混凝土</span><strong>35%</strong></div>
+                <div class="tile-sub">C35 · 42,000 m³</div>
+                <div class="progress"><span style="--value:35%"></span></div>
+                <div class="tile-foot"><span>已锁定 14,700 m³</span><span>还差 27,300 m³</span></div>
+              </div>
+              <div class="material-tile">
+                <div class="tile-top"><span>盘扣式脚手架</span><strong>20%</strong></div>
+                <div class="tile-sub">承插型 · 1,200 吨</div>
+                <div class="progress"><span style="--value:20%"></span></div>
+                <div class="tile-foot"><span>已锁定 240 吨</span><span>还差 960 吨</span></div>
+              </div>
+            </div>
+
+            <div class="project-feature-foot">
+              <div class="foot-note"><span class="mini-avatars"><i>恒</i><i>杭</i><i>浙</i></span>3 家供应商已进入对接</div>
+              <button class="btn btn-outline btn-sm" type="button" data-nav="projects">查看完整需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+            </div>
+          </article>
+
+          <aside class="match-panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-label"><span class="ai-orb"><svg class="icon"><use href="#i-sparkles"></use></svg></span>寻建智配</div>
+                <div class="panel-sub">供需规模 × 运距 × 利润空间</div>
+              </div>
+              <div class="score-ring" style="--score:94"><div><strong>94</strong><span>匹配度</span></div></div>
+            </div>
+
+            <div class="supplier-card">
+              <div class="supplier-logo">恒</div>
+              <div><strong>浙江恒筑钢铁有限公司</strong><small>杭州 · 螺纹钢 · 月供 1.2 万吨</small></div>
+            </div>
+
+            <div class="match-metrics">
+              <div class="match-metric"><span>规模适配</span><div class="bar"><i style="--value:96%"></i></div><strong>96</strong></div>
+              <div class="match-metric"><span>就近供应</span><div class="bar"><i style="--value:88%"></i></div><strong>88</strong></div>
+              <div class="match-metric"><span>利润空间</span><div class="bar"><i style="--value:76%"></i></div><strong>76</strong></div>
+              <div class="match-metric"><span>资质达标</span><div class="bar"><i style="--value:100%"></i></div><strong>100</strong></div>
+            </div>
+
+            <div class="reason-list"><span>能供 1 万吨级大单</span><span>不在小碎单里错配</span><span>报价有竞争力</span></div>
+
+            <div class="panel-note"><svg class="icon"><use href="#i-info"></use></svg><span>平台只负责算分、排序、展示；匹配分仅作参考，最终由企业自主判断。</span></div>
+          </aside>
+        </div>
+
+        <div class="project-mini-grid">
+          <article class="mini-project">
+            <div class="tag-row"><span class="tag">钢结构安装</span><span class="status-chip success">已核验</span></div>
+            <h4>宁波北仑 · 港口配套仓储项目</h4>
+            <div class="project-meta"><span><svg class="icon"><use href="#i-pin"></use></svg>宁波 · 北仑</span><span>预算 1,850 万</span></div>
+            <div class="mini-material">
+              <div class="material-top"><span>钢结构</span><strong>45%</strong></div>
+              <div class="progress"><span style="--value:45%"></span></div>
+              <div class="material-bottom"><span>2,600 吨</span><span>还差 1,430 吨</span></div>
+            </div>
+            <div class="mini-foot"><span>2 项材料待匹配</span><button class="text-link" type="button" data-nav="projects">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button></div>
+          </article>
+          <article class="mini-project">
+            <div class="tag-row"><span class="tag">装饰装修</span><span class="status-chip success">已核验</span></div>
+            <h4>苏州吴中 · 城市更新安置房</h4>
+            <div class="project-meta"><span><svg class="icon"><use href="#i-pin"></use></svg>苏州 · 吴中</span><span>预算 2,400 万</span></div>
+            <div class="mini-material">
+              <div class="material-top"><span>防水卷材</span><strong>15%</strong></div>
+              <div class="progress"><span style="--value:15%"></span></div>
+              <div class="material-bottom"><span>68,000 ㎡</span><span>还差 57,800 ㎡</span></div>
+            </div>
+            <div class="mini-foot"><span>3 项材料待匹配</span><button class="text-link" type="button" data-nav="projects">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button></div>
+          </article>
+          <article class="mini-project">
+            <div class="tag-row"><span class="tag">基础施工</span><span class="status-chip success">已核验</span></div>
+            <h4>绍兴柯桥 · 纺织产业邻里中心</h4>
+            <div class="project-meta"><span><svg class="icon"><use href="#i-pin"></use></svg>绍兴 · 柯桥</span><span>预算 1,200 万</span></div>
+            <div class="mini-material">
+              <div class="material-top"><span>水泥</span><strong>80%</strong></div>
+              <div class="progress"><span style="--value:80%"></span></div>
+              <div class="material-bottom"><span>22,000 吨</span><span>还差 4,400 吨</span></div>
+            </div>
+            <div class="mini-foot"><span>2 项材料待匹配</span><button class="text-link" type="button" data-nav="projects">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI band -->
+    <section class="ai-band">
+      <div class="container">
+        <div class="ai-band-inner">
+          <div class="ai-band-lead">
+            <span class="ai-band-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span>
+            <div><span class="mini-kicker">AI 辅助层</span><strong>把重复的信息整理交给 AI，把判断留给人。</strong></div>
+          </div>
+          <div class="ai-band-items">
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-scan"></use></svg></span><span><b>标书抽取</b><small>品类、数量、预算、工期</small></span></div>
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-target"></use></svg></span><span><b>智能匹配</b><small>规模、地区、利润综合排序</small></span></div>
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-shield-check"></use></svg></span><span><b>信用初筛</b><small>异常线索提示，辅助人工核验</small></span></div>
+            <div><span class="ai-item-icon"><svg class="icon"><use href="#i-users"></use></svg></span><span><b>操作问答</b><small>发布、找料、对接指引</small></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Credit -->
+    <section class="section credit-section" id="credit-preview">
+      <div class="credit-grid-bg" aria-hidden="true"></div>
+      <div class="container">
+        <div class="credit-grid">
+          <div class="credit-copy">
+            <div class="section-kicker"><span class="kicker-index">02</span>轻量信用背书</div>
+            <h2>信用，<br>不只是一张营业执照。</h2>
+            <p class="credit-lead">属地商会发布的荣誉评比与违规通报，是判断一家企业最直观的公开信号。寻建把这些散落的信息，连同资质、履约与举报核验，收进同一份信用档案。</p>
+
+            <ul class="credit-feature-list">
+              <li>
+                <span class="credit-feature-icon"><svg class="icon"><use href="#i-award"></use></svg></span>
+                <div><strong>商会荣誉与通报</strong><p>评优、表彰、违规通报逐条归档，标注来源、发布日期与公示期。</p></div>
+              </li>
+              <li>
+                <span class="credit-feature-icon"><svg class="icon"><use href="#i-file-check"></use></svg></span>
+                <div><strong>资质与履约记录</strong><p>营业执照、资质证书人工核验；历史合作与举报处理结果沉淀。</p></div>
+              </li>
+              <li>
+                <span class="credit-feature-icon"><svg class="icon"><use href="#i-eye"></use></svg></span>
+                <div><strong>公开、可追溯、不收费删改</strong><p>只展示公开与已核验信息，保留原文出处，不替代司法信用。</p></div>
+              </li>
+            </ul>
+
+            <button class="btn btn-on-dark" type="button" data-nav="credit">进入信用中心 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+
+          <div class="credit-paper-wrap">
+            <div class="credit-paper">
+              <div class="paper-top"><span>企业信用档案</span><span class="demo-pill">演示数据</span></div>
+              <div class="paper-company">
+                <span class="paper-avatar">筑</span>
+                <div><strong>杭州筑衡建材有限公司</strong><small>浙江杭州 · 建材供应商 · 示例企业</small></div>
+                <div class="paper-score"><strong>86</strong><span>A 级</span></div>
+              </div>
+              <div class="paper-chips"><span><svg class="icon"><use href="#i-check"></use></svg>执照核验</span><span><svg class="icon"><use href="#i-check"></use></svg>资质核验</span><span><svg class="icon"><use href="#i-check"></use></svg>商会信用已归档</span></div>
+
+              <div class="paper-records">
+                <div class="paper-record positive">
+                  <span class="record-icon"><svg class="icon"><use href="#i-award"></use></svg></span>
+                  <div class="record-body"><small>商会荣誉 · 2025.11.08</small><strong>获评「年度诚信经营示范企业」（示例）</strong><span>属地商会官网（示例） · 公示期至 2026.03.31</span></div>
+                  <span class="record-status green">已公示</span>
+                </div>
+                <div class="paper-record negative">
+                  <span class="record-icon"><svg class="icon"><use href="#i-alert"></use></svg></span>
+                  <div class="record-body"><small>商会通报 · 2025.06.18</small><strong>年度信用信息报送逾期（示例）</strong><span>属地商会官网（示例） · 已完成整改</span></div>
+                  <span class="record-status amber">已整改</span>
+                </div>
+                <div class="paper-record neutral">
+                  <span class="record-icon"><svg class="icon"><use href="#i-file-check"></use></svg></span>
+                  <div class="record-body"><small>平台核验 · 2025.03.26</small><strong>营业执照与资质证书人工核验通过</strong><span>平台核验记录 · 证件在有效期内</span></div>
+                  <span class="record-status blue">有效</span>
+                </div>
+              </div>
+
+              <div class="paper-foot"><svg class="icon"><use href="#i-link"></use></svg><span>每条记录保留来源与更新时间；信用信息不是交易担保。</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Process -->
+    <section class="section process-section">
+      <div class="container">
+        <div class="section-heading">
+          <div class="section-kicker"><span class="kicker-index">03</span>落地路径</div>
+          <div class="heading-row">
+            <h2>三步，跑通一次精准对接。</h2>
+            <p>从发布、核验、匹配到线下对接，平台只做信息与信用服务。交易与履约仍由双方自主完成。</p>
+          </div>
+        </div>
+
+        <div class="process-grid">
+          <article class="process-card" data-step="01">
+            <span class="process-icon"><svg class="icon"><use href="#i-file-check"></use></svg></span>
+            <span class="process-kicker">发布 · 核验</span>
+            <h3>把需求说清楚</h3>
+            <p>项目方上传招标或竞标文件，平台人工核验后上线；AI 辅助提取品类、数量、预算与工期。</p>
+          </article>
+          <article class="process-card" data-step="02">
+            <span class="process-icon"><svg class="icon"><use href="#i-target"></use></svg></span>
+            <span class="process-kicker">拆解 · 匹配</span>
+            <h3>把合适的推出来</h3>
+            <p>需求拆成材料清单与进度条。按供应规模、地区运距、利润空间与资质条件综合排序。</p>
+          </article>
+          <article class="process-card" data-step="03">
+            <span class="process-icon"><svg class="icon"><use href="#i-shield-check"></use></svg></span>
+            <span class="process-kicker">对接 · 沉淀</span>
+            <h3>把信任留下来</h3>
+            <p>双方线下对接；履约记录、举报核验与商会公开信息，持续沉淀为下一次匹配的信用依据。</p>
+          </article>
+        </div>
+
+        <div class="boundary-band">
+          <div class="boundary-lead"><span class="mini-kicker">平台边界</span><strong>只做撮合与信用展示，不碰交易资金。</strong></div>
+          <div class="boundary-tags">
+            <span><svg class="icon"><use href="#i-check"></use></svg>不设支付担保</span>
+            <span><svg class="icon"><use href="#i-check"></use></svg>不做资金池</span>
+            <span><svg class="icon"><use href="#i-check"></use></svg>不介入履约</span>
+            <span><svg class="icon"><use href="#i-check"></use></svg>不做供应链金融</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="final-cta">
+      <div class="container">
+        <div class="final-cta-card">
+          <div class="final-cta-copy">
+            <span class="mini-kicker">从区域种子用户开始</span>
+            <h2>让下一家公司，<br>因为看得见信用，而更愿意合作。</h2>
+            <p>先做浙江，再复制到更多区域。项目、材料、商机与信誉，在这里被更准确地看见。</p>
+          </div>
+          <div class="final-cta-actions">
+            <button class="btn btn-accent btn-lg" type="button" data-demo="发布需求表单将在确认设计后制作">发布项目需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+            <button class="btn btn-on-dark btn-lg" type="button" data-nav="credit">查看信用中心 <svg class="icon"><use href="#i-arrow-up-right"></use></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= PROJECTS ======================= -->
+  <div class="view" data-view="projects" hidden>
+    <section class="page-head projects-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>项目大厅</span></div>
+        <div class="page-head-row">
+          <div>
+            <div class="section-kicker">PROJECT HALL</div>
+            <h1>项目大厅</h1>
+            <p>每一条需求都先经过人工核验，再拆成材料清单。找得到的项目，看得见的缺口。</p>
+          </div>
+          <div class="page-head-side">
+            <div class="head-chips">
+              <span><b>128</b> 已核验项目</span>
+              <span><b>23</b> 匹配中</span>
+              <span><b>4</b> 今日新增</span>
+              <em>演示数据</em>
+            </div>
+            <button class="btn btn-primary btn-lg" type="button" data-demo="发布需求表单将在确认设计后制作"><svg class="icon"><use href="#i-plus"></use></svg>发布项目</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container project-page-layout">
+      <aside class="filter-panel" aria-label="项目筛选">
+        <div class="filter-head">
+          <strong><svg class="icon"><use href="#i-filter"></use></svg>筛选条件</strong>
+          <button class="text-link" type="button" data-demo="筛选重置为演示交互">清空</button>
+        </div>
+        <div class="filter-group">
+          <h4>地区</h4>
+          <div class="filter-options">
+            <label class="option-chip"><input type="checkbox" checked><span>浙江</span></label>
+            <label class="option-chip"><input type="checkbox"><span>江苏</span></label>
+            <label class="option-chip"><input type="checkbox"><span>上海</span></label>
+            <label class="option-chip"><input type="checkbox"><span>安徽</span></label>
+            <label class="option-chip"><input type="checkbox"><span>江西</span></label>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>材料品类</h4>
+          <div class="filter-options">
+            <label class="option-chip"><input type="checkbox" checked><span>钢材</span></label>
+            <label class="option-chip"><input type="checkbox"><span>混凝土</span></label>
+            <label class="option-chip"><input type="checkbox"><span>钢结构</span></label>
+            <label class="option-chip"><input type="checkbox"><span>防水材料</span></label>
+            <label class="option-chip"><input type="checkbox"><span>门窗幕墙</span></label>
+            <label class="option-chip"><input type="checkbox"><span>水泥砂石</span></label>
+            <label class="option-chip"><input type="checkbox"><span>涂料</span></label>
+            <label class="option-chip"><input type="checkbox"><span>脚手架</span></label>
+          </div>
+        </div>
+        <div class="filter-group">
+          <h4>核验状态</h4>
+          <div class="filter-options">
+            <label class="option-chip"><input type="checkbox" checked><span>已人工核验</span></label>
+            <label class="option-chip"><input type="checkbox"><span>核验中</span></label>
+          </div>
+        </div>
+        <div class="filter-tip"><svg class="icon"><use href="#i-info"></use></svg><span>正式版支持按品类、数量、运距组合筛选；当前为界面演示。</span></div>
+      </aside>
+
+      <section class="project-list" aria-label="项目列表">
+        <div class="list-toolbar">
+          <div class="list-tabs">
+            <button class="list-tab is-active" type="button">全部项目</button>
+            <button class="list-tab" type="button" data-demo="排序切换将在正式版接入">匹配度优先</button>
+            <button class="list-tab" type="button" data-demo="排序切换将在正式版接入">即将截止</button>
+          </div>
+          <div class="list-summary"><span>共 128 个核验项目</span><button class="select-btn" type="button" data-demo="排序切换将在正式版接入">最新发布 <svg class="icon"><use href="#i-chevron-down"></use></svg></button></div>
+        </div>
+
+        <article class="project-card is-hot">
+          <div class="project-card-head">
+            <div class="project-title-group">
+              <span class="project-icon">杭</span>
+              <div>
+                <div class="tag-row"><span class="tag hot">本周重点</span><span class="tag">主体施工</span><span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span></div>
+                <h3>杭州临平 · 智能装备产业园二期</h3>
+              </div>
+            </div>
+            <div class="project-budget"><small>项目预算</small><strong>¥3,200<small>万</small></strong></div>
+          </div>
+          <div class="project-meta-row">
+            <span><svg class="icon"><use href="#i-pin"></use></svg>浙江杭州 · 临平</span>
+            <span><svg class="icon"><use href="#i-cube"></use></svg>3 项材料需求</span>
+            <span><svg class="icon"><use href="#i-clock"></use></svg>发布于 12-12</span>
+            <span class="project-meta-note">示例项目 · 数据仅作界面演示</span>
+          </div>
+          <div class="material-list">
+            <div class="material-tile">
+              <div class="tile-top"><span>螺纹钢</span><strong>60%</strong></div>
+              <div class="tile-sub">HRB400 · 10,000 吨</div>
+              <div class="progress"><span style="--value:60%"></span></div>
+              <div class="tile-foot"><span>已锁定 6,000 吨</span><span>还差 4,000 吨</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>商品混凝土</span><strong>35%</strong></div>
+              <div class="tile-sub">C35 · 42,000 m³</div>
+              <div class="progress"><span style="--value:35%"></span></div>
+              <div class="tile-foot"><span>已锁定 14,700 m³</span><span>还差 27,300 m³</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>盘扣式脚手架</span><strong>20%</strong></div>
+              <div class="tile-sub">承插型 · 1,200 吨</div>
+              <div class="progress"><span style="--value:20%"></span></div>
+              <div class="tile-foot"><span>已锁定 240 吨</span><span>还差 960 吨</span></div>
+            </div>
+          </div>
+          <div class="project-card-foot">
+            <div class="tag-row"><span class="tag soft">剩余 3 项待匹配</span><span class="tag soft">可对接供应商</span></div>
+            <button class="btn btn-outline btn-sm" type="button" data-demo="项目详情页将在下一阶段制作">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-card-head">
+            <div class="project-title-group">
+              <span class="project-icon">宁</span>
+              <div>
+                <div class="tag-row"><span class="tag">钢结构安装</span><span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span></div>
+                <h3>宁波北仑 · 港口配套仓储项目</h3>
+              </div>
+            </div>
+            <div class="project-budget"><small>项目预算</small><strong>¥1,850<small>万</small></strong></div>
+          </div>
+          <div class="project-meta-row">
+            <span><svg class="icon"><use href="#i-pin"></use></svg>浙江宁波 · 北仑</span>
+            <span><svg class="icon"><use href="#i-cube"></use></svg>3 项材料需求</span>
+            <span><svg class="icon"><use href="#i-clock"></use></svg>发布于 12-10</span>
+          </div>
+          <div class="material-list">
+            <div class="material-tile">
+              <div class="tile-top"><span>钢结构</span><strong>45%</strong></div>
+              <div class="tile-sub">门式刚架 · 2,600 吨</div>
+              <div class="progress"><span style="--value:45%"></span></div>
+              <div class="tile-foot"><span>已锁定 1,170 吨</span><span>还差 1,430 吨</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>彩涂卷</span><strong>25%</strong></div>
+              <div class="tile-sub">0.5mm · 18,000 ㎡</div>
+              <div class="progress"><span style="--value:25%"></span></div>
+              <div class="tile-foot"><span>已锁定 4,500 ㎡</span><span>还差 13,500 ㎡</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>高强螺栓</span><strong>70%</strong></div>
+              <div class="tile-sub">M24 · 36,000 套</div>
+              <div class="progress"><span style="--value:70%"></span></div>
+              <div class="tile-foot"><span>已锁定 25,200 套</span><span>还差 10,800 套</span></div>
+            </div>
+          </div>
+          <div class="project-card-foot">
+            <div class="tag-row"><span class="tag soft">剩余 2 项待匹配</span><span class="tag soft">运距优先</span></div>
+            <button class="btn btn-outline btn-sm" type="button" data-demo="项目详情页将在下一阶段制作">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-card-head">
+            <div class="project-title-group">
+              <span class="project-icon">苏</span>
+              <div>
+                <div class="tag-row"><span class="tag">装饰装修</span><span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span></div>
+                <h3>苏州吴中 · 城市更新安置房</h3>
+              </div>
+            </div>
+            <div class="project-budget"><small>项目预算</small><strong>¥2,400<small>万</small></strong></div>
+          </div>
+          <div class="project-meta-row">
+            <span><svg class="icon"><use href="#i-pin"></use></svg>江苏苏州 · 吴中</span>
+            <span><svg class="icon"><use href="#i-cube"></use></svg>3 项材料需求</span>
+            <span><svg class="icon"><use href="#i-clock"></use></svg>发布于 12-09</span>
+          </div>
+          <div class="material-list">
+            <div class="material-tile">
+              <div class="tile-top"><span>防水卷材</span><strong>15%</strong></div>
+              <div class="tile-sub">SBS 改性沥青 · 68,000 ㎡</div>
+              <div class="progress"><span style="--value:15%"></span></div>
+              <div class="tile-foot"><span>已锁定 10,200 ㎡</span><span>还差 57,800 ㎡</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>断桥铝门窗</span><strong>10%</strong></div>
+              <div class="tile-sub">65 系列 · 12,000 ㎡</div>
+              <div class="progress"><span style="--value:10%"></span></div>
+              <div class="tile-foot"><span>已锁定 1,200 ㎡</span><span>还差 10,800 ㎡</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>真石漆</span><strong>55%</strong></div>
+              <div class="tile-sub">外墙 · 42,000 ㎡</div>
+              <div class="progress"><span style="--value:55%"></span></div>
+              <div class="tile-foot"><span>已锁定 23,100 ㎡</span><span>还差 18,900 ㎡</span></div>
+            </div>
+          </div>
+          <div class="project-card-foot">
+            <div class="tag-row"><span class="tag soft">剩余 3 项待匹配</span><span class="tag soft">接受分批供货</span></div>
+            <button class="btn btn-outline btn-sm" type="button" data-demo="项目详情页将在下一阶段制作">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-card-head">
+            <div class="project-title-group">
+              <span class="project-icon">绍</span>
+              <div>
+                <div class="tag-row"><span class="tag">基础施工</span><span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span></div>
+                <h3>绍兴柯桥 · 纺织产业邻里中心</h3>
+              </div>
+            </div>
+            <div class="project-budget"><small>项目预算</small><strong>¥1,200<small>万</small></strong></div>
+          </div>
+          <div class="project-meta-row">
+            <span><svg class="icon"><use href="#i-pin"></use></svg>浙江绍兴 · 柯桥</span>
+            <span><svg class="icon"><use href="#i-cube"></use></svg>3 项材料需求</span>
+            <span><svg class="icon"><use href="#i-clock"></use></svg>发布于 12-08</span>
+          </div>
+          <div class="material-list">
+            <div class="material-tile">
+              <div class="tile-top"><span>水泥</span><strong>80%</strong></div>
+              <div class="tile-sub">P.O 42.5 · 22,000 吨</div>
+              <div class="progress"><span style="--value:80%"></span></div>
+              <div class="tile-foot"><span>已锁定 17,600 吨</span><span>还差 4,400 吨</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>砂石料</span><strong>50%</strong></div>
+              <div class="tile-sub">机制砂 · 60,000 吨</div>
+              <div class="progress"><span style="--value:50%"></span></div>
+              <div class="tile-foot"><span>已锁定 30,000 吨</span><span>还差 30,000 吨</span></div>
+            </div>
+            <div class="material-tile">
+              <div class="tile-top"><span>热轧钢筋</span><strong>30%</strong></div>
+              <div class="tile-sub">HRB400E · 4,800 吨</div>
+              <div class="progress"><span style="--value:30%"></span></div>
+              <div class="tile-foot"><span>已锁定 1,440 吨</span><span>还差 3,360 吨</span></div>
+            </div>
+          </div>
+          <div class="project-card-foot">
+            <div class="tag-row"><span class="tag soft">剩余 2 项待匹配</span><span class="tag soft">就近优先</span></div>
+            <button class="btn btn-outline btn-sm" type="button" data-demo="项目详情页将在下一阶段制作">查看需求 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </article>
+
+        <div class="list-end">已展示 4 个演示项目 · 完整列表将在正式版接入分页与筛选</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======================= CREDIT ======================= -->
+  <div class="view" data-view="credit" hidden>
+    <section class="page-head credit-head">
+      <div class="container">
+        <div class="breadcrumb"><button type="button" data-nav="home">首页</button><svg class="icon"><use href="#i-chevron-down"></use></svg><span>信用中心</span></div>
+        <div class="page-head-row credit-head-row">
+          <div>
+            <div class="section-kicker">CREDIT CENTER</div>
+            <h1>信用中心</h1>
+            <p>资质、履约、商会荣誉与违规通报，放进同一份可追溯的档案里。</p>
+          </div>
+          <div class="source-card">
+            <span class="source-card-icon"><svg class="icon"><use href="#i-bank"></use></svg></span>
+            <div><small>信用信息来源</small><strong>属地商会公开信息</strong><span>荣誉评比 · 违规通报 · 公示期</span></div>
+          </div>
+        </div>
+        <div class="credit-tabs" aria-label="信用中心分区">
+          <button class="credit-tab is-active" type="button" data-scroll="credit-profile">企业信用档案</button>
+          <button class="credit-tab" type="button" data-scroll="chamber-credit">商会荣誉与通报</button>
+          <button class="credit-tab" type="button" data-scroll="report-flow">举报与核验</button>
+          <button class="credit-tab" type="button" data-scroll="blacklist">黑名单公示</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="credit-page-layout">
+        <div class="credit-main">
+          <section class="company-card" id="credit-profile">
+            <div class="company-top">
+              <div class="company-identity">
+                <span class="company-avatar">筑</span>
+                <div>
+                  <div class="company-name-row"><h2>杭州筑衡建材有限公司</h2><span class="demo-pill">示例企业</span></div>
+                  <p class="company-meta"><svg class="icon"><use href="#i-pin"></use></svg>浙江杭州 · 建材供应商 · 入驻 2025-03</p>
+                  <div class="badge-row">
+                    <span class="status-chip success"><svg class="icon"><use href="#i-check"></use></svg>营业执照核验</span>
+                    <span class="status-chip success"><svg class="icon"><use href="#i-check"></use></svg>资质证书核验</span>
+                    <span class="status-chip neutral"><svg class="icon"><use href="#i-award"></use></svg>商会信用已归档</span>
+                  </div>
+                </div>
+              </div>
+              <div class="credit-score">
+                <div class="ring" style="--score:86"><div><strong>86</strong><span>信用分</span></div></div>
+                <span class="grade">A 级 · 稳健</span>
+              </div>
+            </div>
+
+            <div class="company-metrics">
+              <div class="metric">
+                <div class="metric-top"><span>资质合规</span><strong>95</strong></div>
+                <div class="progress"><span style="--value:95%"></span></div>
+              </div>
+              <div class="metric">
+                <div class="metric-top"><span>履约记录</span><strong>88</strong></div>
+                <div class="progress"><span style="--value:88%"></span></div>
+              </div>
+              <div class="metric">
+                <div class="metric-top"><span>商会评价</span><strong>92</strong></div>
+                <div class="progress"><span style="--value:92%"></span></div>
+              </div>
+              <div class="metric">
+                <div class="metric-top"><span>档案完整度</span><strong>91</strong></div>
+                <div class="progress"><span style="--value:91%"></span></div>
+              </div>
+            </div>
+
+            <div class="company-note"><svg class="icon"><use href="#i-info"></use></svg><span>信用分仅反映平台已核验的信息完整度与公开记录，不构成交易担保。本页为演示数据。</span></div>
+          </section>
+
+          <section class="chamber-card" id="chamber-credit">
+            <div class="chamber-head">
+              <div>
+                <span class="mini-kicker">商会信用</span>
+                <h3>荣誉与违规通报</h3>
+                <p>只归集商会、协会、监管部门等公开渠道的信息，保留来源、发布日期与公示期。</p>
+              </div>
+              <div class="chamber-filter" role="group" aria-label="筛选记录类型">
+                <button class="chamber-filter-btn is-active" type="button" data-record-filter="all">全部</button>
+                <button class="chamber-filter-btn" type="button" data-record-filter="honor">荣誉评比</button>
+                <button class="chamber-filter-btn" type="button" data-record-filter="warning">违规通报</button>
+              </div>
+            </div>
+
+            <div class="chamber-columns">
+              <div class="record-column" data-column="honor">
+                <h4>获评与表彰 <span>2</span></h4>
+                <div class="record-list">
+                  <article class="record-item honor" data-record-type="honor">
+                    <span class="record-icon"><svg class="icon"><use href="#i-award"></use></svg></span>
+                    <div class="record-body">
+                      <small>商会荣誉 · 2025.11.08</small>
+                      <strong>获评「年度诚信经营示范企业」（示例）</strong>
+                      <span class="record-source">来源：属地商会官网（示例） · 公示期至 2026.03.31</span>
+                      <div class="record-tags"><span class="record-status green">已公示</span><span class="record-link"><svg class="icon"><use href="#i-link"></use></svg>来源可追溯</span></div>
+                    </div>
+                  </article>
+                  <article class="record-item honor" data-record-type="honor">
+                    <span class="record-icon"><svg class="icon"><use href="#i-bank"></use></svg></span>
+                    <div class="record-body">
+                      <small>商会荣誉 · 2025.09.21</small>
+                      <strong>入选「建筑业供应链优选服务商」（示例）</strong>
+                      <span class="record-source">来源：区域商会公开信息（示例） · 有效期 1 年</span>
+                      <div class="record-tags"><span class="record-status green">有效</span><span class="record-link"><svg class="icon"><use href="#i-link"></use></svg>来源可追溯</span></div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <div class="record-column" data-column="warning">
+                <h4>违规与通报 <span>1</span></h4>
+                <div class="record-list">
+                  <article class="record-item warning" data-record-type="warning">
+                    <span class="record-icon"><svg class="icon"><use href="#i-alert"></use></svg></span>
+                    <div class="record-body">
+                      <small>商会通报 · 2025.06.18</small>
+                      <strong>年度信用信息报送逾期（示例）</strong>
+                      <span class="record-source">来源：属地商会官网（示例） · 已完成整改</span>
+                      <div class="record-tags"><span class="record-status amber">已整改</span><span class="record-link"><svg class="icon"><use href="#i-link"></use></svg>来源可追溯</span></div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </div>
+
+            <div class="chamber-foot"><svg class="icon"><use href="#i-info"></use></svg><span>以上均为界面演示数据。正式版将保留原始公告链接与更新时间，不提供付费删除或修改公开记录。</span></div>
+          </section>
+
+          <section class="report-card" id="report-flow">
+            <div class="report-head">
+              <div><span class="mini-kicker">举报与核验</span><h3>举报 — 核验 — 公示</h3><p>任何企业都可以提交违规线索，平台人工核验属实后按规则公示并处理。</p></div>
+              <button class="btn btn-outline btn-sm" type="button" data-demo="举报表单将在确认设计后制作"><svg class="icon"><use href="#i-flag"></use></svg>发起举报</button>
+            </div>
+            <div class="report-steps">
+              <div class="report-step"><span>01</span><strong>提交线索</strong><p>填写对方企业、问题类型与证据材料。</p></div>
+              <div class="report-step"><span>02</span><strong>人工核验</strong><p>平台核对证据、通知当事方限期说明。</p></div>
+              <div class="report-step"><span>03</span><strong>结果公示</strong><p>属实的按规则公示；严重违规列入黑名单。</p></div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="credit-side">
+          <section class="side-card">
+            <span class="mini-kicker">档案来源</span>
+            <h3>信用信息从哪里来</h3>
+            <ul class="source-list">
+              <li><span><svg class="icon"><use href="#i-bank"></use></svg></span><div><strong>属地商会公开信息</strong><small>荣誉评比、违规通报、公示期</small></div></li>
+              <li><span><svg class="icon"><use href="#i-file-check"></use></svg></span><div><strong>平台人工核验</strong><small>营业执照、资质证书、历史履约</small></div></li>
+              <li><span><svg class="icon"><use href="#i-users"></use></svg></span><div><strong>企业自主申报</strong><small>补充材料，经核验后入库</small></div></li>
+              <li><span><svg class="icon"><use href="#i-flag"></use></svg></span><div><strong>用户举报核验</strong><small>证据核验后按规则公示</small></div></li>
+            </ul>
+          </section>
+
+          <section class="side-card ai-side">
+            <div class="side-head"><span class="ai-side-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span><strong>AI 风险初筛</strong><span class="demo-pill">辅助</span></div>
+            <div class="risk-item warning"><svg class="icon"><use href="#i-alert"></use></svg><span>发现 1 条商会通报记录，已标注整改状态。</span></div>
+            <div class="risk-item ok"><svg class="icon"><use href="#i-check-circle"></use></svg><span>营业执照、资质证书均在有效期内。</span></div>
+            <p class="side-note">AI 只做线索提示，最终以人工核验与原始公示为准。</p>
+          </section>
+
+          <section class="side-card cta-side">
+            <span class="mini-kicker">档案更新</span>
+            <h3>企业可以申请补充或更正信息</h3>
+            <p>提交新的资质、荣誉或整改材料，平台核验后更新信用档案。</p>
+            <button class="btn btn-primary btn-sm" type="button" data-demo="信用档案更新表单将在确认设计后制作">申请更新 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </section>
+        </aside>
+      </div>
+
+      <section class="blacklist-card" id="blacklist">
+        <div class="blacklist-head">
+          <div><span class="mini-kicker">BLACKLIST</span><h3>黑名单公示</h3><p>举报核验属实且达到处理标准的，列入黑名单并向全平台公示。</p></div>
+          <span class="status-chip danger"><svg class="icon"><use href="#i-alert"></use></svg>示例公示</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>企业</th><th>违规类型</th><th>核验依据</th><th>公示时间</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td><strong>某建材经营部（示例）</strong><span>浙江 · 杭州</span></td><td>提供虚假供货凭证</td><td>举报核验 · 材料比对</td><td>2025-10-14</td><td><span class="record-status red">永久清退</span></td></tr>
+              <tr><td><strong>某建筑劳务公司（示例）</strong><span>江苏 · 苏州</span></td><td>多次爽约、拒不履约</td><td>双方记录 · 人工核验</td><td>2025-08-02</td><td><span class="record-status red">清退中</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="blacklist-foot"><svg class="icon"><use href="#i-info"></use></svg><span>黑名单信息仅用于风险提示，不构成法律结论。示例数据，非真实企业。</span></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="brand brand-footer">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="8" y="8" width="12.5" height="12.5" rx="3"/><rect x="19.5" y="19.5" width="12.5" height="12.5" rx="3"/><path d="M17 17l6 6"/></svg>
+          </span>
+          <span class="brand-text"><strong>寻建</strong><small>XUNJIAN</small></span>
+        </div>
+        <p>不做交易，只做精准对接。<br>让每一家供应商、每一批建材，都经得起一轮轮检查。</p>
+        <span class="footer-chip"><svg class="icon"><use href="#i-no-wallet"></use></svg>平台不介入交易与资金</span>
+      </div>
+      <div class="footer-cols">
+        <div><h4>平台</h4><button type="button" data-nav="projects">项目大厅</button><button type="button" data-nav="credit">信用中心</button><button type="button" data-demo="发布需求表单将在确认设计后制作">发布需求</button></div>
+        <div><h4>能力</h4><span>进度条式需求拆解</span><span>供需规模智能匹配</span><span>商会信用归档</span><span>标书信息抽取</span></div>
+        <div><h4>边界</h4><span>不做交易担保</span><span>不设资金池</span><span>不介入履约</span><span>信息撮合服务</span></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 寻建 XUNJIAN · UI 设计预览 v0.1</span><span>页面数据均为演示 · 不构成任何商业承诺</span></div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
