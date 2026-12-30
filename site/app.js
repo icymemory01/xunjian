@@ -52,6 +52,9 @@
   var adminAccounts = null;
   var adminDashboard = null;
   var adminDashboardLoading = false;
+  var smsModalTarget = null;
+  var smsModalPlan = null;
+  var smsModalDispatch = null;
   var aiChatMessages = [];
   var aiChatBusy = false;
   var aiAssistantReady = false;
@@ -927,6 +930,18 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload || {})
     });
+    var data = {};
+    try {
+      data = await response.json();
+    } catch (error) {
+      /* Keep a generic error below. */
+    }
+    if (!response.ok) throw new Error(data.error || '请求失败，请稍后重试');
+    return data;
+  }
+
+  async function authGet(path) {
+    var response = await fetch(path, { cache: 'no-store' });
     var data = {};
     try {
       data = await response.json();
@@ -3621,9 +3636,12 @@
     var target = Number(material.targetPrice) > 0 ? fmtMoney(material.targetPrice) + '/' + e(material.unit) : '未设置';
     var canQuote = isEnterpriseActive() && authSession && authSession.user && project.ownerId !== currentOwnerId();
     var ownQuote = canQuote ? findOwnQuote(project.id, material.id) : null;
+    var canNotifySms = storageMode === 'api' && authSession && authSession.user &&
+      (isAdmin() || project.ownerId === currentOwnerId());
     var actionHtml = remaining > 0
       ? '<button class="btn btn-primary btn-sm" type="button" data-action="match-material" data-project-id="' + e(project.id) + '" data-material-id="' + e(material.id) + '">智能匹配供应商 <svg class="icon"><use href="#i-arrow"></use></svg></button>' +
-        (canQuote ? '<button class="btn btn-outline btn-sm" type="button" data-action="open-quote" data-project-id="' + e(project.id) + '" data-material-id="' + e(material.id) + '">' + (ownQuote ? '更新报价' : '提交报价') + '</button>' : '')
+        (canQuote ? '<button class="btn btn-outline btn-sm" type="button" data-action="open-quote" data-project-id="' + e(project.id) + '" data-material-id="' + e(material.id) + '">' + (ownQuote ? '更新报价' : '提交报价') + '</button>' : '') +
+        (canNotifySms ? '<button class="btn btn-outline btn-sm" type="button" data-action="open-sms-notify" data-project-id="' + e(project.id) + '" data-material-id="' + e(material.id) + '">短信通知供应商</button>' : '')
       : '<span class="status-chip success">已匹配完成</span>';
     return '<article class="material-detail">' +
       '<div class="material-detail-head">' +
@@ -3641,6 +3659,241 @@
       '<div class="progress"><span style="--value:' + pct + '%;width:' + pct + '%"></span></div>' +
       '<div class="material-detail-foot"><span>完成度 ' + pct + '% · ' + (remaining > 0 ? '等待供应商对接' : '该材料已满足需求') + '</span><span>' + (remaining > 0 ? '还差 ' + fmtQty(remaining) + ' ' + e(material.unit) : '已匹配完成') + '</span></div>' +
       '</article>';
+  }
+
+  function smsModeText(mode) {
+    if (mode === 'demo') return '当前为演示模式：只生成短信内容、记录轮次，不会真实发送。';
+    if (mode === 'aliyun') return '当前使用阿里云短信通道；请确认通知模板已审核通过。';
+    if (mode === 'webhook') return '当前使用 Webhook 短信通道。';
+    return '';
+  }
+
+  function smsStatusLabel(status) {
+    if (status === 'sent') return '已发送';
+    if (status === 'failed') return '发送失败';
+    if (status === 'responded') return '已响应';
+    if (status === 'planned') return '待发送';
+    if (status === 'active') return '进行中';
+    if (status === 'stopped') return '已停止';
+    if (status === 'exhausted') return '已发完';
+    return status || '处理中';
+  }
+
+  function smsStatusClass(status) {
+    if (status === 'sent' || status === 'responded' || status === 'active') return 'success';
+    if (status === 'failed') return 'danger';
+    return 'neutral';
+  }
+
+  function smsPreferenceLabel(preference) {
+    return preference === 'nearest' ? '就近优先' : '一家解决优先';
+  }
+
+  function smsRecipientRowHtml(item, dispatchMode) {
+    var status = dispatchMode ? (item.status || 'planned') : 'planned';
+    var unit = smsModalTarget && smsModalTarget.unit ? smsModalTarget.unit : '';
+    return '<div class="sms-recipient-row">' +
+      '<div class="sms-recipient-main">' +
+      '<strong>' + e(item.supplierName) + '</strong>' +
+      '<small>' + e(item.spec || '') + ' · 可供 ' + fmtQty(item.capacity) + ' ' + e(unit) + ' · ' + fmtQty(item.distance, 0) + ' km</small>' +
+      '</div>' +
+      '<div class="sms-recipient-meta">' +
+      '<span class="tag ' + (item.fullCapable ? 'urgent-tag' : 'soft') + '">' + (item.fullCapable ? '可一次性供齐' : '需组合供货') + '</span>' +
+      '<span class="small muted">' + e(item.maskedPhone || '') + '</span>' +
+      (dispatchMode ? '<span class="status-chip ' + smsStatusClass(status) + '">' + e(smsStatusLabel(status)) + '</span>' : '') +
+      '</div>' +
+      '</div>';
+  }
+
+  function smsPlanHtml(plan) {
+    if (!plan || !plan.rounds || !plan.rounds.length) return '<div class="wb-empty-line">暂无可发送的供应商。</div>';
+    return '<div class="sms-plan-head"><div><strong>发送计划</strong><span>共 ' + plan.totalRounds + ' 轮 · 每轮最多 5 家 · ' + e(smsPreferenceLabel(plan.preference)) + '</span></div></div>' +
+      plan.rounds.map(function (round) {
+        return '<div class="sms-round-card">' +
+          '<div class="sms-round-head"><span>第 ' + round.roundNumber + ' 轮</span><strong>' + e(round.label) + '</strong></div>' +
+          round.recipients.map(function (item) { return smsRecipientRowHtml(item, false); }).join('') +
+          '</div>';
+      }).join('');
+  }
+
+  function smsDispatchHtml(dispatch) {
+    if (!dispatch) return '<div class="wb-empty-line">还没有发送记录。先生成计划并发送第一轮。</div>';
+    var active = dispatch.status === 'active';
+    var canNext = active && dispatch.currentRound < dispatch.totalRounds;
+    var statusText = smsStatusLabel(dispatch.status);
+    var nextText = dispatch.nextRoundAt ? '预计下一轮：' + fmtDateTime(new Date(dispatch.nextRoundAt).toISOString()) : '不会自动发送下一轮';
+    var roundsHtml = (dispatch.rounds || []).map(function (round) {
+      var sent = (round.recipients || []).some(function (item) { return item.status === 'sent' || item.status === 'responded'; });
+      var responded = (round.recipients || []).some(function (item) { return item.status === 'responded'; });
+      return '<div class="sms-round-card">' +
+        '<div class="sms-round-head"><span>第 ' + round.roundNumber + ' 轮</span><strong>' + e(round.label) + '</strong>' +
+        '<span class="status-chip ' + (responded ? 'success' : (sent ? 'success' : 'neutral')) + '">' + (responded ? '已响应' : (sent ? '已发送' : '待发送')) + '</span></div>' +
+        (round.recipients || []).map(function (item) { return smsRecipientRowHtml(item, true); }).join('') +
+        '</div>';
+    }).join('');
+    return '<div class="sms-dispatch-card">' +
+      '<div class="sms-dispatch-head"><div><strong>发送进度</strong><span>' + e(smsPreferenceLabel(dispatch.preference)) + ' · ' + e(dispatch.currentRound) + ' / ' + e(dispatch.totalRounds) + ' 轮</span></div><span class="status-chip ' + smsStatusClass(dispatch.status) + '">' + e(statusText) + '</span></div>' +
+      (active ? '<p class="form-note"><svg class="icon"><use href="#i-info"></use></svg>' + e(nextText) + '</p>' : '') +
+      roundsHtml +
+      '<div class="sms-dispatch-actions">' +
+      (canNext ? '<button class="btn btn-primary btn-sm" type="button" id="smsNextRoundBtn">立即发送下一轮</button>' : '') +
+      (active ? '<button class="btn btn-outline btn-sm" type="button" id="smsStopBtn">停止通知</button>' : '') +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderSmsModal() {
+    var select = $('#smsPreference');
+    if (!select) return;
+    var mode = (smsModalPlan && smsModalPlan.smsMode) || (smsModalDispatch && smsModalDispatch.smsMode) || 'demo';
+    var note = $('#smsModeNote');
+    if (note) note.textContent = smsModeText(mode);
+    var planBox = $('#smsPlanBox');
+    if (planBox) planBox.innerHTML = smsPlanHtml(smsModalPlan);
+    var dispatchBox = $('#smsDispatchBox');
+    if (dispatchBox) dispatchBox.innerHTML = smsDispatchHtml(smsModalDispatch);
+    var sendBtn = $('#smsSendRoundBtn');
+    var active = smsModalDispatch && smsModalDispatch.status === 'active';
+    if (sendBtn) {
+      sendBtn.disabled = Boolean(active);
+      sendBtn.textContent = active ? '已有进行中通知' : '发送第一轮';
+    }
+    if (smsModalDispatch) {
+      select.value = smsModalDispatch.preference;
+      select.disabled = Boolean(active);
+    } else {
+      select.disabled = false;
+    }
+    var nextBtn = $('#smsNextRoundBtn');
+    if (nextBtn) nextBtn.addEventListener('click', sendSmsNextRound);
+    var stopBtn = $('#smsStopBtn');
+    if (stopBtn) stopBtn.addEventListener('click', stopSmsDispatch);
+  }
+
+  async function refreshSmsPlan() {
+    if (!smsModalTarget) return;
+    var select = $('#smsPreference');
+    if (!select) return;
+    try {
+      var plan = await authGet('/api/projects/' + encodeURIComponent(smsModalTarget.projectId) + '/materials/' + encodeURIComponent(smsModalTarget.materialId) + '/sms-plan?preference=' + encodeURIComponent(select.value));
+      smsModalPlan = plan;
+      renderSmsModal();
+    } catch (error) {
+      showToast(error.message || '加载短信发送计划失败。');
+    }
+  }
+
+  async function loadSmsModalData() {
+    if (!smsModalTarget) return;
+    var select = $('#smsPreference');
+    if (!select) return;
+    try {
+      var dispatchData = await authGet('/api/projects/' + encodeURIComponent(smsModalTarget.projectId) + '/materials/' + encodeURIComponent(smsModalTarget.materialId) + '/sms-dispatch');
+      smsModalDispatch = dispatchData.dispatch || null;
+      var preference = smsModalDispatch ? smsModalDispatch.preference : select.value;
+      select.value = preference;
+      var plan = await authGet('/api/projects/' + encodeURIComponent(smsModalTarget.projectId) + '/materials/' + encodeURIComponent(smsModalTarget.materialId) + '/sms-plan?preference=' + encodeURIComponent(preference));
+      smsModalPlan = plan;
+      renderSmsModal();
+    } catch (error) {
+      showToast(error.message || '加载短信通知失败。');
+    }
+  }
+
+  async function sendSmsFirstRound() {
+    if (!smsModalTarget) return;
+    var button = $('#smsSendRoundBtn');
+    if (button) { button.disabled = true; button.textContent = '发送中…'; }
+    try {
+      var data = await authPost('/api/projects/' + encodeURIComponent(smsModalTarget.projectId) + '/materials/' + encodeURIComponent(smsModalTarget.materialId) + '/sms-notify', { preference: $('#smsPreference').value });
+      smsModalDispatch = data.dispatch;
+      await loadSmsModalData();
+      showToast(data.sms && data.sms.mode === 'demo' ? '已创建第一轮短信通知（演示模式，仅生成内容，不真实发送）。' : '第一轮短信通知已发送。');
+    } catch (error) {
+      showToast(error.message || '发送短信通知失败。');
+      await loadSmsModalData();
+    } finally {
+      if (button && document.body.contains(button)) { button.disabled = false; }
+    }
+  }
+
+  async function sendSmsNextRound() {
+    if (!smsModalDispatch) return;
+    var button = $('#smsNextRoundBtn');
+    if (button) { button.disabled = true; button.textContent = '发送中…'; }
+    try {
+      var data = await authPost('/api/sms-dispatches/' + encodeURIComponent(smsModalDispatch.id) + '/next', {});
+      smsModalDispatch = data.dispatch;
+      await loadSmsModalData();
+      showToast('已发送下一轮短信通知。');
+    } catch (error) {
+      showToast(error.message || '发送下一轮失败。');
+      await loadSmsModalData();
+    } finally {
+      if (button && document.body.contains(button)) { button.disabled = false; }
+    }
+  }
+
+  async function stopSmsDispatch() {
+    if (!smsModalDispatch) return;
+    var button = $('#smsStopBtn');
+    if (button) { button.disabled = true; button.textContent = '停止中…'; }
+    try {
+      var data = await authPost('/api/sms-dispatches/' + encodeURIComponent(smsModalDispatch.id) + '/stop', {});
+      smsModalDispatch = data.dispatch;
+      await loadSmsModalData();
+      showToast('短信通知已停止。');
+    } catch (error) {
+      showToast(error.message || '停止短信通知失败。');
+      await loadSmsModalData();
+    } finally {
+      if (button && document.body.contains(button)) { button.disabled = false; }
+    }
+  }
+
+  function openSmsNotifyModal(projectId, materialId) {
+    if (storageMode !== 'api') { showToast('短信通知只能在服务端模式使用。'); return; }
+    var project = findProject(projectId);
+    var material = project ? (project.materials || []).find(function (item) { return item.id === materialId; }) : null;
+    if (!project || !material) { showToast('项目或材料不存在。'); return; }
+    smsModalTarget = { projectId: projectId, materialId: materialId, unit: material.unit || '' };
+    smsModalPlan = null;
+    smsModalDispatch = null;
+    var saved = 'complete';
+    try { saved = window.localStorage.getItem('xunjian_sms_preference') || 'complete'; } catch (error) { /* ignore */ }
+    if (saved !== 'nearest') saved = 'complete';
+    openModal(
+      '<div class="modal-head"><span class="mini-kicker">SUPPLIER SMS</span><h2 id="modalTitle">短信通知供应商</h2>' +
+      '<p>按供应能力或距离分轮通知匹配供应商。每轮最多 5 家；默认 5 分钟无响应后自动进入下一轮。</p></div>' +
+      '<div class="sms-modal">' +
+      '<div class="sms-summary-card"><strong>' + e(project.name) + '</strong><span>' + e(material.category) + (material.spec ? ' · ' + e(material.spec) : '') + ' · 还缺 ' + fmtQty(materialRemaining(material)) + ' ' + e(material.unit || '') + '</span></div>' +
+      '<label class="form-field"><span>通知偏好</span><select id="smsPreference">' +
+      '<option value="complete">一家解决优先（先找可一次性供齐的 5 家，两轮后回退就近 5 家）</option>' +
+      '<option value="nearest">就近优先（由近到远，每轮 5 家）</option>' +
+      '</select></label>' +
+      '<p class="form-note" id="smsModeNote"></p>' +
+      '<div id="smsDispatchBox"></div>' +
+      '<div id="smsPlanBox"></div>' +
+      '<div class="modal-actions">' +
+      '<button class="btn btn-outline" type="button" data-action="close-modal">关闭</button>' +
+      '<button class="btn btn-outline" type="button" id="smsRefreshBtn">刷新进度</button>' +
+      '<button class="btn btn-primary" type="button" id="smsSendRoundBtn" disabled>正在加载…</button>' +
+      '</div>' +
+      '</div>'
+    );
+    var select = $('#smsPreference');
+    if (select) {
+      select.value = saved;
+      select.addEventListener('change', function () {
+        try { window.localStorage.setItem('xunjian_sms_preference', select.value); } catch (error) { /* ignore */ }
+        refreshSmsPlan();
+      });
+    }
+    var refresh = $('#smsRefreshBtn');
+    if (refresh) refresh.addEventListener('click', loadSmsModalData);
+    var send = $('#smsSendRoundBtn');
+    if (send) send.addEventListener('click', sendSmsFirstRound);
+    loadSmsModalData();
   }
 
   function dealItemHtml(deal) {
@@ -6656,6 +6909,9 @@
         break;
       case 'open-jishou':
         openJishou();
+        break;
+      case 'open-sms-notify':
+        openSmsNotifyModal(button.getAttribute('data-project-id'), button.getAttribute('data-material-id'));
         break;
       case 'logout':
         logout();

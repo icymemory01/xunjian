@@ -4821,3 +4821,145 @@ body[data-auth-role="individual"] [data-enterprise-only] {
     font-size: 19px;
   }
 }
+
+.sms-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.sms-summary-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--accent-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sms-summary-card strong {
+  font-size: 14px;
+}
+
+.sms-summary-card span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sms-plan-head,
+.sms-dispatch-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.sms-plan-head > div,
+.sms-dispatch-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sms-plan-head strong,
+.sms-dispatch-head strong {
+  font-size: 14px;
+}
+
+.sms-plan-head span,
+.sms-dispatch-head span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sms-round-card,
+.sms-dispatch-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 12px;
+}
+
+.sms-dispatch-card {
+  margin-top: 4px;
+}
+
+.sms-round-card + .sms-round-card {
+  margin-top: 10px;
+}
+
+.sms-round-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sms-round-head > span:first-child {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.sms-round-head strong {
+  font-size: 13px;
+  flex: 1;
+}
+
+.sms-recipient-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.sms-recipient-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sms-recipient-main strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sms-recipient-main small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sms-recipient-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex: none;
+}
+
+.sms-dispatch-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+@media (max-width: 680px) {
+  .sms-recipient-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .sms-recipient-meta {
+    justify-content: flex-start;
+  }
+}

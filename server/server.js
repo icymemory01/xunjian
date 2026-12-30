@@ -33,6 +33,10 @@ const OTP_TTL_SECONDS = 5 * 60;
 const OTP_COOLDOWN_SECONDS = 60;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_REQUEST_IP_LIMIT = 30;
+const SMS_BATCH_SIZE = 5;
+const SMS_MAX_ROUNDS = 10;
+const smsRoundInFlight = new Set();
+let smsSchedulerTimer = null;
 const loginFailures = new Map();
 const aiChatFailures = new Map();
 const AI_CHAT_WINDOW_MS = 60 * 1000;
@@ -122,6 +126,48 @@ function publicOtpConfig() {
     mode: config.mode,
     webhookConfigured: Boolean(config.webhookUrl),
     aliyunSmsConfigured: aliyunSmsConfigured(config)
+  };
+}
+
+function getSmsRoundIntervalMinutes() {
+  const value = Number(process.env.XUNJIAN_SMS_ROUND_INTERVAL_MINUTES);
+  if (!Number.isFinite(value) || value < 1) return 5;
+  return Math.min(1440, Math.round(value));
+}
+
+function getSmsSchedulerIntervalMs() {
+  const value = Number(process.env.XUNJIAN_SMS_SCHEDULER_INTERVAL_MS);
+  if (!Number.isFinite(value) || value < 100) return 30000;
+  return Math.min(600000, Math.round(value));
+}
+
+function getProjectSmsConfig() {
+  const base = getOtpConfig();
+  const publicOrigin = String(process.env.XUNJIAN_PUBLIC_ORIGIN || 'https://xunjian.wwyl-room.cn').trim().replace(/\/+$/, '');
+  return {
+    mode: base.mode,
+    publicOrigin,
+    intervalMinutes: getSmsRoundIntervalMinutes(),
+    webhookUrl: String(process.env.XUNJIAN_PROJECT_SMS_WEBHOOK_URL || base.webhookUrl || '').trim(),
+    webhookToken: String(process.env.XUNJIAN_PROJECT_SMS_WEBHOOK_TOKEN || base.webhookToken || '').trim(),
+    aliyun: {
+      accessKeyId: base.aliyun.accessKeyId,
+      accessKeySecret: base.aliyun.accessKeySecret,
+      signName: base.aliyun.signName,
+      endpoint: base.aliyun.endpoint,
+      templateCode: String(process.env.XUNJIAN_ALIYUN_SMS_NOTIFY_TEMPLATE_CODE || '').trim(),
+      templateParamName: String(process.env.XUNJIAN_ALIYUN_SMS_NOTIFY_TEMPLATE_PARAM_NAME || 'content').trim() || 'content'
+    }
+  };
+}
+
+function publicProjectSmsConfig() {
+  const config = getProjectSmsConfig();
+  return {
+    mode: config.mode,
+    intervalMinutes: config.intervalMinutes,
+    webhookConfigured: Boolean(config.webhookUrl),
+    aliyunTemplateConfigured: Boolean(config.aliyun.templateCode)
   };
 }
 
@@ -460,6 +506,52 @@ function initDb() {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_otp_lookup ON otp_codes (target, account_type, purpose);
+    CREATE TABLE IF NOT EXISTS project_sms_dispatches (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      material_id TEXT NOT NULL,
+      created_by TEXT NOT NULL,
+      preference TEXT NOT NULL,
+      remaining REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active',
+      current_round INTEGER NOT NULL DEFAULT 0,
+      total_rounds INTEGER NOT NULL,
+      next_round_at INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      stop_reason TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_project_sms_dispatches_lookup ON project_sms_dispatches(project_id, material_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_project_sms_dispatches_due ON project_sms_dispatches(status, next_round_at);
+    CREATE TABLE IF NOT EXISTS project_sms_recipients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dispatch_id TEXT NOT NULL,
+      round_number INTEGER NOT NULL,
+      round_label TEXT NOT NULL DEFAULT '',
+      supplier_id TEXT NOT NULL,
+      offer_id TEXT,
+      owner_id TEXT,
+      phone TEXT NOT NULL,
+      contact_name TEXT NOT NULL DEFAULT '',
+      supplier_name TEXT NOT NULL DEFAULT '',
+      spec TEXT NOT NULL DEFAULT '',
+      quality_grade TEXT NOT NULL DEFAULT '',
+      listing_type TEXT NOT NULL DEFAULT 'normal',
+      price REAL NOT NULL DEFAULT 0,
+      capacity REAL NOT NULL DEFAULT 0,
+      distance REAL NOT NULL DEFAULT 0,
+      full_capable INTEGER NOT NULL DEFAULT 0,
+      response_token TEXT NOT NULL UNIQUE,
+      status TEXT NOT NULL DEFAULT 'planned',
+      delivery_mode TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL DEFAULT '',
+      error TEXT NOT NULL DEFAULT '',
+      sent_at TEXT,
+      responded_at TEXT,
+      response_source TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_project_sms_recipients_dispatch ON project_sms_recipients(dispatch_id, round_number);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_project_sms_recipients_round_supplier ON project_sms_recipients(dispatch_id, round_number, supplier_id);
   `);
   migrateAuthSchema();
   seedIfNeeded();
@@ -2014,6 +2106,575 @@ async function handleAdminDashboard(req, res) {
   });
 }
 
+/* ---------- Project supplier SMS dispatch ---------- */
+function smsRoadDistance(cityA, cityB) {
+  if (cityA && cityB && cityA === cityB) return 32;
+  const a = XUNJIAN.cities[cityA];
+  const b = XUNJIAN.cities[cityB];
+  if (!a || !b) return 280;
+  const toRad = Math.PI / 180;
+  const dLat = (b.coords[1] - a.coords[1]) * toRad;
+  const dLng = (b.coords[0] - a.coords[0]) * toRad;
+  const lat1 = a.coords[1] * toRad;
+  const lat2 = b.coords[1] * toRad;
+  const v = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.max(32, Math.round(6371 * 2 * Math.atan2(Math.sqrt(v), Math.sqrt(1 - v)) * 1.22));
+}
+
+function supplierSmsContact(supplier) {
+  const ownerId = supplier && supplier.ownerId ? String(supplier.ownerId) : '';
+  if (!ownerId) return null;
+  let row = db.prepare(
+    "SELECT phone, name FROM users WHERE enterprise_id = ? AND role = 'enterprise' AND membership_status = 'active' AND phone IS NOT NULL AND trim(phone) <> '' ORDER BY CASE enterprise_role WHEN 'primary' THEN 0 ELSE 1 END, created_at ASC LIMIT 1"
+  ).get(ownerId);
+  if (!row) row = db.prepare("SELECT phone, name FROM users WHERE id = ? AND phone IS NOT NULL AND trim(phone) <> '' LIMIT 1").get(ownerId);
+  if (!row || !/^1[3-9]\d{9}$/.test(String(row.phone || ''))) return null;
+  return { phone: String(row.phone), name: row.name || supplier.name || '' };
+}
+
+function smsOfferAllowedForProject(project, offer) {
+  const risk = projectRiskForGuard(project);
+  const channel = projectProcurementType(project);
+  if (channel === 'urgent') return risk !== 'high' && offerListingType(offer) === 'urgent';
+  if (offerListingType(offer) === 'urgent') return false;
+  if (risk === 'high') return String((offer && offer.qualityGrade) || 'B') !== 'C';
+  return true;
+}
+
+function smsOfferSpec(offer) {
+  return String((offer && offer.spec) || (offer && offer.category) || '').trim();
+}
+
+function bestSmsOffer(supplier, material, project, remaining) {
+  const offers = (Array.isArray(supplier.offers) ? supplier.offers : []).filter(function (offer) {
+    return offer && offer.category === material.category && offerReviewStatus(supplier, offer) === 'approved' && smsOfferAllowedForProject(project, offer);
+  });
+  if (!offers.length) return null;
+  offers.sort(function (a, b) {
+    const specA = normalizeSpecForGuard(smsOfferSpec(a)) === normalizeSpecForGuard(material.spec || material.category) ? 0 : 1;
+    const specB = normalizeSpecForGuard(smsOfferSpec(b)) === normalizeSpecForGuard(material.spec || material.category) ? 0 : 1;
+    if (specA !== specB) return specA - specB;
+    const fullA = Number(a.capacity) >= remaining ? 0 : 1;
+    const fullB = Number(b.capacity) >= remaining ? 0 : 1;
+    if (fullA !== fullB) return fullA - fullB;
+    const capacity = Number(b.capacity) - Number(a.capacity);
+    if (capacity !== 0) return capacity;
+    return Number(a.price) - Number(b.price);
+  });
+  return offers[0];
+}
+
+function smsChunk(list, size) {
+  const chunks = [];
+  for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
+  return chunks;
+}
+
+function smsSortByDistance(a, b) {
+  return a.distance - b.distance || b.capacity - a.capacity || String(a.supplierName).localeCompare(String(b.supplierName), 'zh-CN');
+}
+
+function buildSmsPlanFor(project, material, preference) {
+  const remaining = Math.max(0, Math.round(((Number(material.quantity) || 0) - (Number(material.locked) || 0)) * 1000) / 1000);
+  if (remaining <= 0) throw httpError(400, '该材料已经没有剩余需求');
+  const state = getState();
+  const supplierRows = Array.isArray(state.suppliers) ? state.suppliers : [];
+  const candidates = [];
+  supplierRows.forEach(function (supplier) {
+    if (!supplier || supplier.verified !== true) return;
+    if (supplier.ownerId && project.ownerId && String(supplier.ownerId) === String(project.ownerId)) return;
+    const offer = bestSmsOffer(supplier, material, project, remaining);
+    if (!offer) return;
+    const contact = supplierSmsContact(supplier);
+    if (!contact) return;
+    const capacity = Number(offer.capacity) || 0;
+    if (capacity <= 0) return;
+    candidates.push({
+      supplierId: supplier.id,
+      supplierName: supplier.name || '供应商',
+      ownerId: supplier.ownerId || '',
+      offerId: offer.id || '',
+      phone: contact.phone,
+      contactName: contact.name,
+      spec: smsOfferSpec(offer),
+      qualityGrade: String(offer.qualityGrade || 'B'),
+      listingType: offerListingType(offer),
+      price: Number(offer.price) || 0,
+      capacity: capacity,
+      distance: smsRoadDistance(project.city, supplier.city),
+      fullCapable: capacity >= remaining
+    });
+  });
+
+  const byPhone = new Map();
+  candidates.forEach(function (item) {
+    const existing = byPhone.get(item.phone);
+    if (!existing ||
+      (item.fullCapable && !existing.fullCapable) ||
+      (item.fullCapable === existing.fullCapable && item.capacity > existing.capacity)) {
+      byPhone.set(item.phone, item);
+    }
+  });
+  const decided = Array.from(byPhone.values()).sort(smsSortByDistance);
+  if (!decided.length) throw httpError(400, '暂无可通知的供应商（需要已核验货源、可联系手机号，且符合当前采购通道）');
+
+  const rounds = [];
+  if (preference === 'complete') {
+    const full = decided.filter(function (item) { return item.fullCapable; });
+    const fullBatches = smsChunk(full, SMS_BATCH_SIZE);
+    if (fullBatches.length) {
+      rounds.push({ label: '完整供货优先 1', recipients: fullBatches[0] });
+      rounds.push({
+        label: fullBatches.length > 1 ? '完整供货优先 2' : '完整供货优先（再次提醒）',
+        recipients: fullBatches[1] || fullBatches[0]
+      });
+    }
+    const used = new Set();
+    rounds.forEach(function (round) { round.recipients.forEach(function (item) { used.add(item.supplierId); }); });
+    const fallback = decided.filter(function (item) { return !used.has(item.supplierId); });
+    smsChunk(fallback, SMS_BATCH_SIZE).forEach(function (recipients, index) {
+      rounds.push({ label: (fullBatches.length ? '就近兜底 ' : '就近 ') + String(index + 1), recipients: recipients });
+    });
+  } else {
+    smsChunk(decided, SMS_BATCH_SIZE).forEach(function (recipients, index) {
+      rounds.push({ label: '就近 ' + String(index + 1), recipients: recipients });
+    });
+  }
+
+  const limitedRounds = rounds.slice(0, SMS_MAX_ROUNDS).map(function (round, index) {
+    return {
+      roundNumber: index + 1,
+      label: round.label,
+      recipients: round.recipients.map(function (item) {
+        return { ...item, maskedPhone: maskPhone(item.phone) };
+      })
+    };
+  });
+  return { preference: preference === 'complete' ? 'complete' : 'nearest', remaining: remaining, rounds: limitedRounds };
+}
+
+function smsPlanView(plan) {
+  const config = getProjectSmsConfig();
+  return {
+    preference: plan.preference,
+    remaining: plan.remaining,
+    totalRounds: plan.rounds.length,
+    smsMode: config.mode,
+    intervalMinutes: config.intervalMinutes,
+    rounds: plan.rounds.map(function (round) {
+      return {
+        roundNumber: round.roundNumber,
+        label: round.label,
+        recipients: round.recipients.map(function (item) {
+          return {
+            supplierId: item.supplierId,
+            supplierName: item.supplierName,
+            contactName: item.contactName,
+            maskedPhone: item.maskedPhone,
+            spec: item.spec,
+            qualityGrade: item.qualityGrade,
+            listingType: item.listingType,
+            price: item.price,
+            capacity: item.capacity,
+            distance: item.distance,
+            fullCapable: item.fullCapable
+          };
+        })
+      };
+    })
+  };
+}
+
+function projectSmsAllowed(auth, project) {
+  if (!auth || !auth.user) return false;
+  if (isPlatformAdmin(auth)) return true;
+  const ownerId = auth.role === 'enterprise' ? auth.workspaceId : auth.user.id;
+  return Boolean(ownerId && project.ownerId === ownerId);
+}
+
+function findProjectSmsTarget(projectId, materialId) {
+  const state = getState();
+  const project = (state.projects || []).find(function (item) { return item && item.id === projectId; });
+  if (!project || project.verified !== true) throw httpError(404, '项目不存在或尚未通过核验');
+  const material = (project.materials || []).find(function (item) { return item && item.id === materialId; });
+  if (!material) throw httpError(404, '材料需求不存在');
+  return { project: project, material: material };
+}
+
+function ensureProjectSmsReady() {
+  const config = getProjectSmsConfig();
+  if (config.mode === 'demo') return config;
+  if (config.mode === 'aliyun') {
+    if (!config.aliyun.accessKeyId || !config.aliyun.accessKeySecret || !config.aliyun.signName || !config.aliyun.templateCode) {
+      throw httpError(503, '项目通知短信尚未配置阿里云签名、AccessKey 或通知模板');
+    }
+    return config;
+  }
+  if (config.mode === 'webhook') {
+    if (!config.webhookUrl) throw httpError(503, '项目通知短信 Webhook 尚未配置');
+    return config;
+  }
+  throw httpError(503, '项目通知短信通道尚未配置');
+}
+
+function smsMessageFor(project, material, preference, remaining, link) {
+  const projectName = String(project.name || '项目').slice(0, 20);
+  const spec = material.spec ? ' ' + material.spec : '';
+  const invite = preference === 'complete'
+    ? '如可一次性全部供货，请优先点开链接确认。'
+    : '如可供货，请点开链接确认。';
+  return '寻建项目「' + projectName + '」求购' + material.category + spec + '，还缺 ' + remaining + (material.unit || '') + '。' + invite + link;
+}
+
+async function deliverProjectSms(config, payload) {
+  if (config.mode === 'demo') return { demo: true, provider: 'demo' };
+  if (config.mode === 'aliyun') {
+    try {
+      const result = await aliyunSms.sendSms({
+        accessKeyId: config.aliyun.accessKeyId,
+        accessKeySecret: config.aliyun.accessKeySecret,
+        signName: config.aliyun.signName,
+        templateCode: config.aliyun.templateCode,
+        phoneNumbers: payload.phone,
+        templateParam: JSON.stringify({ [config.aliyun.templateParamName]: payload.message }),
+        endpoint: config.aliyun.endpoint
+      });
+      return { demo: false, provider: 'aliyun', requestId: result.RequestId || null };
+    } catch (error) {
+      console.error('Project SMS send failed:', { code: error && error.code ? error.code : null, requestId: error && error.requestId ? error.requestId : null });
+      throw httpError(502, '项目通知短信发送失败');
+    }
+  }
+  if (config.mode === 'webhook') {
+    const headers = { 'Content-Type': 'application/json' };
+    if (config.webhookToken) headers.Authorization = 'Bearer ' + config.webhookToken;
+    let response;
+    try {
+      response = await fetch(config.webhookUrl, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          target: payload.phone,
+          channel: 'phone',
+          purpose: 'project-notify',
+          message: payload.message,
+          projectId: payload.projectId,
+          materialId: payload.materialId,
+          dispatchId: payload.dispatchId,
+          roundNumber: payload.roundNumber
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+    } catch (error) {
+      throw httpError(502, '项目通知短信发送失败，请稍后重试');
+    }
+    if (!response.ok) throw httpError(502, '项目通知短信发送失败，请稍后重试');
+    return { demo: false, provider: 'webhook' };
+  }
+  throw httpError(503, '项目通知短信通道尚未配置');
+}
+
+function smsDispatchRow(id) {
+  return db.prepare('SELECT * FROM project_sms_dispatches WHERE id = ?').get(id) || null;
+}
+
+function smsDispatchRecipients(id) {
+  return db.prepare('SELECT * FROM project_sms_recipients WHERE dispatch_id = ? ORDER BY round_number ASC, id ASC').all(id);
+}
+
+function smsDispatchView(dispatch) {
+  if (!dispatch) return null;
+  const config = getProjectSmsConfig();
+  const rounds = new Map();
+  smsDispatchRecipients(dispatch.id).forEach(function (row) {
+    if (!rounds.has(row.round_number)) rounds.set(row.round_number, { roundNumber: row.round_number, label: row.round_label, recipients: [] });
+    rounds.get(row.round_number).recipients.push({
+      supplierId: row.supplier_id,
+      supplierName: row.supplier_name,
+      contactName: row.contact_name,
+      maskedPhone: maskPhone(row.phone),
+      spec: row.spec,
+      qualityGrade: row.quality_grade,
+      listingType: row.listing_type,
+      price: row.price,
+      capacity: row.capacity,
+      distance: row.distance,
+      fullCapable: Boolean(row.full_capable),
+      status: row.status,
+      deliveryMode: row.delivery_mode,
+      error: row.error,
+      sentAt: row.sent_at,
+      respondedAt: row.responded_at,
+      responseSource: row.response_source
+    });
+  });
+  return {
+    id: dispatch.id,
+    projectId: dispatch.project_id,
+    materialId: dispatch.material_id,
+    preference: dispatch.preference,
+    remaining: Number(dispatch.remaining) || 0,
+    status: dispatch.status,
+    currentRound: dispatch.current_round,
+    totalRounds: dispatch.total_rounds,
+    nextRoundAt: dispatch.next_round_at,
+    createdAt: dispatch.created_at,
+    updatedAt: dispatch.updated_at,
+    stopReason: dispatch.stop_reason || '',
+    smsMode: config.mode,
+    intervalMinutes: config.intervalMinutes,
+    rounds: Array.from(rounds.values()).sort(function (a, b) { return a.roundNumber - b.roundNumber; })
+  };
+}
+
+function createSmsDispatch(project, material, preference, auth) {
+  const plan = buildSmsPlanFor(project, material, preference);
+  const existing = db.prepare(
+    "SELECT * FROM project_sms_dispatches WHERE project_id = ? AND material_id = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1"
+  ).get(project.id, material.id);
+  if (existing) throw httpError(409, '该材料已有进行中的短信通知，请先查看当前进度或停止后再重新发送');
+  const config = ensureProjectSmsReady();
+  const dispatchId = 'sms-' + Date.now().toString(36) + '-' + crypto.randomBytes(4).toString('hex');
+  const now = new Date().toISOString();
+  db.exec('BEGIN');
+  try {
+    db.prepare(`
+      INSERT INTO project_sms_dispatches (
+        id, project_id, material_id, created_by, preference, remaining, status, current_round, total_rounds, next_round_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'active', 0, ?, NULL, ?, ?)
+    `).run(dispatchId, project.id, material.id, auth.user.id, plan.preference, plan.remaining, plan.rounds.length, now, now);
+    const insert = db.prepare(`
+      INSERT INTO project_sms_recipients (
+        dispatch_id, round_number, round_label, supplier_id, offer_id, owner_id, phone, contact_name, supplier_name,
+        spec, quality_grade, listing_type, price, capacity, distance, full_capable, response_token
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    plan.rounds.forEach(function (round) {
+      round.recipients.forEach(function (item) {
+        insert.run(
+          dispatchId, round.roundNumber, round.label, item.supplierId, item.offerId, item.ownerId, item.phone,
+          item.contactName, item.supplierName, item.spec, item.qualityGrade, item.listingType, item.price,
+          item.capacity, item.distance, item.fullCapable ? 1 : 0, crypto.randomBytes(16).toString('hex')
+        );
+      });
+    });
+    db.exec('COMMIT');
+  } catch (error) {
+    try { db.exec('ROLLBACK'); } catch (_) { /* ignore */ }
+    throw error;
+  }
+  return { dispatchId: dispatchId, config: config };
+}
+
+function detectSmsResponses(dispatchId) {
+  const dispatch = smsDispatchRow(dispatchId);
+  if (!dispatch) return false;
+  const state = getState();
+  const quotes = (state.quotes || []).filter(function (quote) {
+    return quote && quote.projectId === dispatch.project_id && quote.materialId === dispatch.material_id &&
+      String(quote.createdAt || '') >= String(dispatch.created_at || '');
+  });
+  const now = new Date().toISOString();
+  let changed = false;
+  db.prepare("SELECT * FROM project_sms_recipients WHERE dispatch_id = ? AND status = 'sent'").all(dispatchId).forEach(function (row) {
+    if (!quotes.some(function (quote) { return String(quote.ownerId || '') === String(row.owner_id || ''); })) return;
+    db.prepare("UPDATE project_sms_recipients SET status = 'responded', responded_at = ?, response_source = 'quote' WHERE id = ?").run(now, row.id);
+    changed = true;
+  });
+  const responded = Boolean(db.prepare("SELECT 1 AS ok FROM project_sms_recipients WHERE dispatch_id = ? AND status = 'responded' LIMIT 1").get(dispatchId));
+  if (responded && dispatch.status !== 'responded') {
+    db.prepare("UPDATE project_sms_dispatches SET status = 'responded', next_round_at = NULL, updated_at = ? WHERE id = ?").run(now, dispatchId);
+    changed = true;
+  }
+  return changed;
+}
+
+async function sendSmsRound(dispatchId, roundNumber) {
+  const dispatch = smsDispatchRow(dispatchId);
+  if (!dispatch) throw httpError(404, '短信通知记录不存在');
+  if (dispatch.status !== 'active') return smsDispatchView(dispatch);
+  const recipients = db.prepare("SELECT * FROM project_sms_recipients WHERE dispatch_id = ? AND round_number = ? ORDER BY id ASC").all(dispatchId, roundNumber);
+  if (!recipients.length) {
+    db.prepare("UPDATE project_sms_dispatches SET status = 'failed', next_round_at = NULL, stop_reason = '本轮没有可发送对象', updated_at = ? WHERE id = ?").run(new Date().toISOString(), dispatchId);
+    return smsDispatchView(smsDispatchRow(dispatchId));
+  }
+  let project;
+  let material;
+  try {
+    const target = findProjectSmsTarget(dispatch.project_id, dispatch.material_id);
+    project = target.project;
+    material = target.material;
+  } catch (error) {
+    db.prepare("UPDATE project_sms_dispatches SET status = 'failed', next_round_at = NULL, stop_reason = ?, updated_at = ? WHERE id = ?")
+      .run(error.message || '项目或材料已不存在', new Date().toISOString(), dispatchId);
+    return smsDispatchView(smsDispatchRow(dispatchId));
+  }
+  const config = getProjectSmsConfig();
+  const nowIso = new Date().toISOString();
+  let sent = 0;
+  for (const row of recipients) {
+    if (row.status !== 'planned') continue;
+    const link = config.publicOrigin + '/api/sms-response/' + row.response_token;
+    const remaining = Math.max(0, Math.round(((Number(material.quantity) || 0) - (Number(material.locked) || 0)) * 1000) / 1000);
+    const message = smsMessageFor(project, material, dispatch.preference, remaining, link);
+    try {
+      const delivery = await deliverProjectSms(config, {
+        phone: row.phone, message: message, projectId: dispatch.project_id, materialId: dispatch.material_id,
+        dispatchId: dispatch.id, roundNumber: roundNumber
+      });
+      db.prepare("UPDATE project_sms_recipients SET status = 'sent', delivery_mode = ?, message = ?, error = '', sent_at = ? WHERE id = ?")
+        .run(delivery.provider || config.mode, message, nowIso, row.id);
+      sent += 1;
+    } catch (error) {
+      db.prepare("UPDATE project_sms_recipients SET status = 'failed', delivery_mode = ?, message = ?, error = ?, sent_at = ? WHERE id = ?")
+        .run(config.mode, message, String(error.message || '发送失败'), nowIso, row.id);
+    }
+  }
+  const nextAt = Date.now() + config.intervalMinutes * 60 * 1000;
+  if (sent > 0) {
+    if (roundNumber >= dispatch.total_rounds) {
+      db.prepare("UPDATE project_sms_dispatches SET current_round = ?, status = 'exhausted', next_round_at = NULL, updated_at = ? WHERE id = ?")
+        .run(roundNumber, nowIso, dispatchId);
+    } else {
+      db.prepare("UPDATE project_sms_dispatches SET current_round = ?, status = 'active', next_round_at = ?, updated_at = ? WHERE id = ?")
+        .run(roundNumber, nextAt, nowIso, dispatchId);
+    }
+  } else {
+    db.prepare("UPDATE project_sms_dispatches SET current_round = ?, status = 'failed', next_round_at = NULL, stop_reason = '本轮短信全部发送失败', updated_at = ? WHERE id = ?")
+      .run(roundNumber, nowIso, dispatchId);
+  }
+  return smsDispatchView(smsDispatchRow(dispatchId));
+}
+
+async function sendNextSmsRound(dispatchId) {
+  if (smsRoundInFlight.has(dispatchId)) throw httpError(409, '该短信通知正在发送中，请稍后刷新');
+  smsRoundInFlight.add(dispatchId);
+  try {
+    let dispatch = smsDispatchRow(dispatchId);
+    if (!dispatch) throw httpError(404, '短信通知记录不存在');
+    detectSmsResponses(dispatchId);
+    dispatch = smsDispatchRow(dispatchId);
+    if (dispatch.status !== 'active') return smsDispatchView(dispatch);
+    if (dispatch.current_round >= dispatch.total_rounds) {
+      db.prepare("UPDATE project_sms_dispatches SET status = 'exhausted', next_round_at = NULL, updated_at = ? WHERE id = ?").run(new Date().toISOString(), dispatchId);
+      return smsDispatchView(smsDispatchRow(dispatchId));
+    }
+    return await sendSmsRound(dispatchId, dispatch.current_round + 1);
+  } finally {
+    smsRoundInFlight.delete(dispatchId);
+  }
+}
+
+async function processDueSmsDispatches() {
+  const rows = db.prepare(
+    "SELECT id FROM project_sms_dispatches WHERE status = 'active' AND next_round_at IS NOT NULL AND next_round_at <= ? ORDER BY next_round_at ASC LIMIT 20"
+  ).all(Date.now());
+  for (const row of rows) {
+    if (smsRoundInFlight.has(row.id)) continue;
+    try { await sendNextSmsRound(row.id); } catch (error) { console.error('Auto SMS round failed:', { dispatchId: row.id, message: error && error.message ? error.message : String(error) }); }
+  }
+}
+
+function startSmsScheduler() {
+  if (smsSchedulerTimer) return;
+  smsSchedulerTimer = setInterval(function () {
+    processDueSmsDispatches().catch(function (error) {
+      console.error('SMS scheduler error:', error && error.message ? error.message : String(error));
+    });
+  }, getSmsSchedulerIntervalMs());
+  if (smsSchedulerTimer.unref) smsSchedulerTimer.unref();
+}
+
+async function handleSmsPlan(req, res, projectId, materialId) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!auth) return sendError(res, 401, '请先登录');
+  const target = findProjectSmsTarget(projectId, materialId);
+  if (!projectSmsAllowed(auth, target.project)) return sendError(res, 403, '只有项目发布方或平台管理员可以设置短信通知');
+  const preference = String(req.url && new URL(req.url, 'http://localhost').searchParams.get('preference') || 'complete');
+  const plan = buildSmsPlanFor(target.project, target.material, preference === 'nearest' ? 'nearest' : 'complete');
+  return sendJson(res, 200, { ok: true, ...smsPlanView(plan), sms: publicProjectSmsConfig() });
+}
+
+async function handleSmsNotify(req, res, projectId, materialId) {
+  if (req.method !== 'POST') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!auth) return sendError(res, 401, '请先登录');
+  const target = findProjectSmsTarget(projectId, materialId);
+  if (!projectSmsAllowed(auth, target.project)) return sendError(res, 403, '只有项目发布方或平台管理员可以发送短信通知');
+  const body = await readJson(req, 16 * 1024);
+  const preference = String(body.preference || 'complete') === 'nearest' ? 'nearest' : 'complete';
+  const created = createSmsDispatch(target.project, target.material, preference, auth);
+  const dispatch = await sendSmsRound(created.dispatchId, 1);
+  return sendJson(res, 200, { ok: true, dispatch: dispatch, sms: publicProjectSmsConfig() });
+}
+
+async function handleSmsDispatchGet(req, res, projectId, materialId) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!auth) return sendError(res, 401, '请先登录');
+  const target = findProjectSmsTarget(projectId, materialId);
+  if (!projectSmsAllowed(auth, target.project)) return sendError(res, 403, '只有项目发布方或平台管理员可以查看短信通知');
+  detectSmsResponsesByTarget(projectId, materialId);
+  const dispatch = db.prepare(
+    'SELECT * FROM project_sms_dispatches WHERE project_id = ? AND material_id = ? ORDER BY created_at DESC LIMIT 1'
+  ).get(projectId, materialId);
+  return sendJson(res, 200, { ok: true, dispatch: dispatch ? smsDispatchView(dispatch) : null, sms: publicProjectSmsConfig() });
+}
+
+function detectSmsResponsesByTarget(projectId, materialId) {
+  db.prepare("SELECT id FROM project_sms_dispatches WHERE project_id = ? AND material_id = ? AND status = 'active'").all(projectId, materialId)
+    .forEach(function (row) { detectSmsResponses(row.id); });
+}
+
+async function handleSmsNext(req, res, dispatchId) {
+  if (req.method !== 'POST') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!auth) return sendError(res, 401, '请先登录');
+  const dispatch = smsDispatchRow(dispatchId);
+  if (!dispatch) return sendError(res, 404, '短信通知记录不存在');
+  const target = findProjectSmsTarget(dispatch.project_id, dispatch.material_id);
+  if (!projectSmsAllowed(auth, target.project)) return sendError(res, 403, '只有项目发布方或平台管理员可以操作短信通知');
+  const view = await sendNextSmsRound(dispatchId);
+  return sendJson(res, 200, { ok: true, dispatch: view });
+}
+
+async function handleSmsStop(req, res, dispatchId) {
+  if (req.method !== 'POST') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!auth) return sendError(res, 401, '请先登录');
+  const dispatch = smsDispatchRow(dispatchId);
+  if (!dispatch) return sendError(res, 404, '短信通知记录不存在');
+  const target = findProjectSmsTarget(dispatch.project_id, dispatch.material_id);
+  if (!projectSmsAllowed(auth, target.project)) return sendError(res, 403, '只有项目发布方或平台管理员可以停止短信通知');
+  if (dispatch.status === 'active') {
+    db.prepare("UPDATE project_sms_dispatches SET status = 'stopped', next_round_at = NULL, stop_reason = '项目方主动停止', updated_at = ? WHERE id = ?")
+      .run(new Date().toISOString(), dispatchId);
+  }
+  return sendJson(res, 200, { ok: true, dispatch: smsDispatchView(smsDispatchRow(dispatchId)) });
+}
+
+async function handleSmsResponse(req, res, token) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method Not Allowed');
+  const recipient = db.prepare('SELECT * FROM project_sms_recipients WHERE response_token = ?').get(token);
+  if (!recipient) return sendError(res, 404, '短信响应链接无效');
+  const dispatch = smsDispatchRow(recipient.dispatch_id);
+  if (!dispatch) return sendError(res, 404, '短信通知记录不存在');
+  const now = new Date().toISOString();
+  if (recipient.status !== 'responded') {
+    db.prepare("UPDATE project_sms_recipients SET status = 'responded', responded_at = ?, response_source = 'link' WHERE id = ?").run(now, recipient.id);
+  }
+  if (dispatch.status !== 'responded') {
+    db.prepare("UPDATE project_sms_dispatches SET status = 'responded', next_round_at = NULL, updated_at = ? WHERE id = ?").run(now, dispatch.id);
+  }
+  res.writeHead(302, {
+    Location: '/?view=project&id=' + encodeURIComponent(dispatch.project_id),
+    'Cache-Control': 'no-store'
+  });
+  res.end();
+}
+
 /* ---------- Enterprise state-change guard ---------- */
 function cloneJson(value) {
   return JSON.parse(JSON.stringify(value));
@@ -3070,7 +3731,8 @@ async function handleRequest(req, res) {
         service: 'xunjian-demo',
         storage: 'sqlite',
         ai: publicAiConfig(),
-        otp: publicOtpConfig()
+        otp: publicOtpConfig(),
+        projectSms: publicProjectSmsConfig()
       });
     }
     if (pathname === '/api/bootstrap' && req.method === 'GET') {
@@ -3080,6 +3742,7 @@ async function handleRequest(req, res) {
         restricted: enterpriseWorkspaceClosed(auth),
         version: getVersion(),
         ai: publicAiConfig(),
+        projectSms: publicProjectSmsConfig(),
         storage: 'sqlite',
         auth: auth ? { role: auth.role, user: auth.user || null } : null
       });
@@ -3150,6 +3813,30 @@ async function handleRequest(req, res) {
     const adminEnterpriseMatch = /^\/api\/admin\/enterprises\/([^/]+)\/(approve|reject)$/.exec(pathname);
     if (adminEnterpriseMatch) {
       return handleAdminEnterpriseAction(req, res, adminEnterpriseMatch[1], adminEnterpriseMatch[2]);
+    }
+    const smsPlanMatch = /^\/api\/projects\/([^/]+)\/materials\/([^/]+)\/sms-plan$/.exec(pathname);
+    if (smsPlanMatch) {
+      return handleSmsPlan(req, res, decodeURIComponent(smsPlanMatch[1]), decodeURIComponent(smsPlanMatch[2]));
+    }
+    const smsNotifyMatch = /^\/api\/projects\/([^/]+)\/materials\/([^/]+)\/sms-notify$/.exec(pathname);
+    if (smsNotifyMatch) {
+      return handleSmsNotify(req, res, decodeURIComponent(smsNotifyMatch[1]), decodeURIComponent(smsNotifyMatch[2]));
+    }
+    const smsDispatchMatch = /^\/api\/projects\/([^/]+)\/materials\/([^/]+)\/sms-dispatch$/.exec(pathname);
+    if (smsDispatchMatch) {
+      return handleSmsDispatchGet(req, res, decodeURIComponent(smsDispatchMatch[1]), decodeURIComponent(smsDispatchMatch[2]));
+    }
+    const smsNextMatch = /^\/api\/sms-dispatches\/([^/]+)\/next$/.exec(pathname);
+    if (smsNextMatch) {
+      return handleSmsNext(req, res, decodeURIComponent(smsNextMatch[1]));
+    }
+    const smsStopMatch = /^\/api\/sms-dispatches\/([^/]+)\/stop$/.exec(pathname);
+    if (smsStopMatch) {
+      return handleSmsStop(req, res, decodeURIComponent(smsStopMatch[1]));
+    }
+    const smsResponseMatch = /^\/api\/sms-response\/([a-f0-9]{20,})$/i.exec(pathname);
+    if (smsResponseMatch) {
+      return handleSmsResponse(req, res, smsResponseMatch[1]);
     }
     if (pathname === '/api/auth/request-code') {
       return handleRequestCode(req, res);
@@ -3226,6 +3913,7 @@ async function handleRequest(req, res) {
 /* ---------- Start ---------- */
 function start() {
   initDb();
+  startSmsScheduler();
   const server = http.createServer(async function (req, res) {
     try {
       await handleRequest(req, res);
