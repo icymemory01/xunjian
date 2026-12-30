@@ -120,6 +120,8 @@ before(async () => {
       XUNJIAN_DATA_DIR: path.join(TMP_DIR, 'data'),
       XUNJIAN_UPLOADS_DIR: path.join(TMP_DIR, 'uploads'),
       XUNJIAN_SUPER_ADMIN_IDENTIFIERS: SUPER.phone,
+      XUNJIAN_SSO_SECRET: 'xunjian-sso-test-secret-0123456789abcdef',
+      XUNJIAN_JISHOU_ORIGIN: 'https://xunjian-jishou.wwyl-room.cn',
       XUNJIAN_OTP_MODE: 'demo'
     },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -430,4 +432,19 @@ test('同一企业不能重复发布相同项目、供应商和信用线索', as
   result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
   assert.equal(result.status, 409, JSON.stringify(result.data));
   assert.match(result.data.error, /信用线索/);
+});
+
+test('主站登录后可生成急售区一次性登录令牌', async () => {
+  const unauthorized = await api('POST', '/api/auth/sso-jishou', { body: {} });
+  assert.equal(unauthorized.status, 401);
+
+  const result = await api('POST', '/api/auth/sso-jishou', { cookie: superCookie, body: {} });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.match(result.data.url, /^https:\/\/xunjian-jishou\.wwyl-room\.cn\/#\/sso\?token=/);
+  const token = decodeURIComponent(result.data.url.split('token=')[1]);
+  const payload = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
+  assert.equal(payload.aud, 'xunjian-jishou');
+  assert.equal(payload.phone, SUPER.phone);
+  assert.ok(payload.exp > Math.floor(Date.now() / 1000));
+  assert.ok(payload.jti);
 });

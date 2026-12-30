@@ -4681,3 +4681,14 @@ body[data-auth-role="individual"] [data-enterprise-only] {
     align-self: flex-start;
   }
 }
+
+.nav-link.nav-jishou {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.nav-link.nav-jishou:hover {
+  background: var(--accent);
+  color: #fff;
+}

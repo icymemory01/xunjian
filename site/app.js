@@ -22,6 +22,7 @@
   var LOCAL_AUTH_KEY = 'xunjian_auth_v2';
   var LOCAL_OTP_TTL_MS = 5 * 60 * 1000;
   var LOCAL_OTP_COOLDOWN_MS = 60 * 1000;
+  var JISHOU_ORIGIN = 'https://xunjian-jishou.wwyl-room.cn';
   var VIEWS = ['home', 'projects', 'project', 'match', 'supply', 'credit', 'publish', 'auth', 'account', 'enterprise', 'workbench'];
 
   var store = null;
@@ -440,6 +441,25 @@
     state.authDemoCode = null;
     state.authNext = null;
     go('auth');
+  }
+
+  async function openJishou() {
+    if (!authSession || !authSession.user) {
+      window.location.href = JISHOU_ORIGIN + '/';
+      return;
+    }
+    if (storageMode !== 'api') {
+      showToast('离线模式无法同步登录，将直接打开急售区。');
+      window.location.href = JISHOU_ORIGIN + '/';
+      return;
+    }
+    try {
+      var data = await authPost('/api/auth/sso-jishou', {});
+      if (!data || !data.url) throw new Error('急售区登录联动失败');
+      window.location.href = data.url;
+    } catch (error) {
+      showToast(error.message || '打开急售区失败，请稍后重试。');
+    }
   }
 
   function requireSessionForAction(nextView) {
@@ -6475,6 +6495,9 @@
         break;
       case 'open-auth':
         openAuth();
+        break;
+      case 'open-jishou':
+        openJishou();
         break;
       case 'logout':
         logout();

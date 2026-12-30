@@ -9134,6 +9134,17 @@ body[data-auth-role="individual"] [data-enterprise-only] {
   }
 }
 
+.nav-link.nav-jishou {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.nav-link.nav-jishou:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
 </style>
 </head>
 <body>
@@ -9191,6 +9202,7 @@ body[data-auth-role="individual"] [data-enterprise-only] {
 
     <nav class="site-nav" id="siteNav" aria-label="主导航">
       <button class="nav-link is-active" type="button" data-nav="home">首页</button>
+      <button class="nav-link nav-jishou" type="button" data-action="open-jishou">急售</button>
       <button class="nav-link" type="button" data-nav="projects">项目大厅</button>
       <button class="nav-link" type="button" data-nav="supply">货源大厅</button>
       <button class="nav-link" type="button" data-nav="match">智能匹配</button>
@@ -10464,6 +10476,7 @@ if (typeof module !== 'undefined' && module.exports) {
   var LOCAL_AUTH_KEY = 'xunjian_auth_v2';
   var LOCAL_OTP_TTL_MS = 5 * 60 * 1000;
   var LOCAL_OTP_COOLDOWN_MS = 60 * 1000;
+  var JISHOU_ORIGIN = 'https://xunjian-jishou.wwyl-room.cn';
   var VIEWS = ['home', 'projects', 'project', 'match', 'supply', 'credit', 'publish', 'auth', 'account', 'enterprise', 'workbench'];
 
   var store = null;
@@ -10882,6 +10895,25 @@ if (typeof module !== 'undefined' && module.exports) {
     state.authDemoCode = null;
     state.authNext = null;
     go('auth');
+  }
+
+  async function openJishou() {
+    if (!authSession || !authSession.user) {
+      window.location.href = JISHOU_ORIGIN + '/';
+      return;
+    }
+    if (storageMode !== 'api') {
+      showToast('离线模式无法同步登录，将直接打开急售区。');
+      window.location.href = JISHOU_ORIGIN + '/';
+      return;
+    }
+    try {
+      var data = await authPost('/api/auth/sso-jishou', {});
+      if (!data || !data.url) throw new Error('急售区登录联动失败');
+      window.location.href = data.url;
+    } catch (error) {
+      showToast(error.message || '打开急售区失败，请稍后重试。');
+    }
   }
 
   function requireSessionForAction(nextView) {
@@ -16917,6 +16949,9 @@ if (typeof module !== 'undefined' && module.exports) {
         break;
       case 'open-auth':
         openAuth();
+        break;
+      case 'open-jishou':
+        openJishou();
         break;
       case 'logout':
         logout();

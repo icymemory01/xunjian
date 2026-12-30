@@ -124,6 +124,39 @@ function publicOtpConfig() {
   };
 }
 
+function signJishouSsoPayload(payload, secret) {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = crypto.createHmac('sha256', secret).update(body).digest('base64url');
+  return body + '.' + signature;
+}
+
+async function handleJishouSso(req, res) {
+  if (req.method !== 'POST') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!auth || !auth.user) return sendError(res, 401, '请先登录主站账号');
+  const secret = String(process.env.XUNJIAN_SSO_SECRET || '').trim();
+  if (secret.length < 32) return sendError(res, 503, '急售区登录联动尚未配置共享密钥');
+  const origin = String(process.env.XUNJIAN_JISHOU_ORIGIN || 'https://xunjian-jishou.wwyl-room.cn').trim().replace(/\/+$/, '');
+  if (!auth.user.phone && !auth.user.email) return sendError(res, 400, '当前账号缺少手机号或邮箱，无法联动登录');
+  const now = Math.floor(Date.now() / 1000);
+  const token = signJishouSsoPayload({
+    aud: 'xunjian-jishou',
+    sub: auth.user.id,
+    phone: auth.user.phone || '',
+    email: auth.user.email || '',
+    name: auth.user.name || auth.user.contact || '',
+    city: auth.user.city || '',
+    jti: crypto.randomBytes(16).toString('hex'),
+    iat: now,
+    exp: now + 120
+  }, secret);
+  return sendJson(res, 200, {
+    ok: true,
+    url: origin + '/#/sso?token=' + encodeURIComponent(token),
+    expiresInSeconds: 120
+  });
+}
+
 function getSuperAdminIdentifiers() {
   const raw = String(
     process.env.XUNJIAN_SUPER_ADMIN_IDENTIFIERS || process.env.XUNJIAN_SUPER_ADMIN_IDENTIFIER || ''
@@ -2922,6 +2955,9 @@ async function handleRequest(req, res) {
     }
     if (pathname === '/api/auth/password/reset') {
       return handleResetPassword(req, res);
+    }
+    if (pathname === '/api/auth/sso-jishou') {
+      return handleJishouSso(req, res);
     }
     if (pathname === '/api/auth/logout') {
       return handleLogout(req, res);
