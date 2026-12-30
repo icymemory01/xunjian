@@ -386,6 +386,7 @@ test('企业负责人共享供应商、货源、报价、锁定与信用线索�
   });
   memberState.suppliers.push({
     id: 'supplier-shared-member', companyId: 'company-shared-member', name: '共享待核验供应商有限公司',
+    city: '宁波', district: '鄞州', address: '宁波市鄞州区测试路 1 号', licenseNo: '91330200TEST000001', serviceAreas: ['宁波'],
     ownerId: enterpriseId, verified: false, createdByName: MEMBER.name, offers: []
   });
   const memberWrite = await api('PUT', '/api/state', { cookie: memberCookie, body: { state: memberState } });

@@ -416,8 +416,8 @@ test('同一企业不能重复发布相同项目、供应商和信用线索', as
     { id: 'dup-company-b', name: '重复供应商', ownerId: workspaceId, verified: false, chamberRecords: [] }
   );
   state.suppliers.push(
-    { id: 'dup-supplier-a', companyId: 'dup-company-a', name: '重复供应商', city: '杭州', ownerId: workspaceId, verified: false, offers: [] },
-    { id: 'dup-supplier-b', companyId: 'dup-company-b', name: '重复供应商', city: '杭州', ownerId: workspaceId, verified: false, offers: [] }
+    { id: 'dup-supplier-a', companyId: 'dup-company-a', name: '重复供应商', city: '杭州', district: '临平', address: '杭州市临平区测试路 1 号', licenseNo: '91330100TEST000001', serviceAreas: ['杭州'], ownerId: workspaceId, verified: false, offers: [] },
+    { id: 'dup-supplier-b', companyId: 'dup-company-b', name: '重复供应商', city: '杭州', district: '临平', address: '杭州市临平区测试路 1 号', licenseNo: '91330100TEST000002', serviceAreas: ['杭州'], ownerId: workspaceId, verified: false, offers: [] }
   );
   result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
   assert.equal(result.status, 409, JSON.stringify(result.data));
@@ -432,6 +432,59 @@ test('同一企业不能重复发布相同项目、供应商和信用线索', as
   result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
   assert.equal(result.status, 409, JSON.stringify(result.data));
   assert.match(result.data.error, /信用线索/);
+});
+
+test('普通/急售采购通道分流、供应商资料校验与运营看板', async () => {
+  let state = (await api('GET', '/api/bootstrap', { cookie: memberBCookie })).data.state;
+  const workspaceId = state.projects[0] && state.projects[0].ownerId;
+  // 优先使用当前企业工作区；测试数据至少包含企业项目。
+  let ownerId = workspaceId;
+  if (!ownerId) {
+    const boot = await api('GET', '/api/bootstrap', { cookie: memberBCookie });
+    ownerId = boot.data.auth.user.workspaceId;
+    state = boot.data.state;
+  }
+  state.projects.push({
+    id: 'probe-urgent-high', name: '高安全急售探测项目', city: '杭州', ownerId,
+    verified: false, createdByUser: true, riskLevel: 'high', procurementType: 'urgent', materials: []
+  });
+  let result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 403, JSON.stringify(result.data));
+  assert.match(result.data.error, /急售采购通道/);
+
+  state = (await api('GET', '/api/bootstrap', { cookie: memberBCookie })).data.state;
+  state.projects.push({
+    id: 'probe-urgent-low', name: '急售采购探测项目', city: '杭州', ownerId,
+    verified: false, createdByUser: true, riskLevel: 'low', procurementType: 'urgent', materials: []
+  });
+  result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+
+  state = (await api('GET', '/api/bootstrap', { cookie: memberBCookie })).data.state;
+  state.companies.push({ id: 'probe-company', name: '资质校验供应商', ownerId, verified: false, chamberRecords: [] });
+  state.suppliers.push({
+    id: 'probe-supplier', companyId: 'probe-company', name: '资质校验供应商', city: '杭州',
+    ownerId, verified: false, offers: []
+  });
+  result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 400, JSON.stringify(result.data));
+  assert.match(result.data.error, /经营地址|营业执照/);
+
+  state = (await api('GET', '/api/bootstrap', { cookie: memberBCookie })).data.state;
+  state.companies.push({ id: 'probe-company', name: '资质校验供应商', ownerId, verified: false, chamberRecords: [] });
+  state.suppliers.push({
+    id: 'probe-supplier', companyId: 'probe-company', name: '资质校验供应商', city: '杭州',
+    district: '临平', address: '杭州市临平区测试路 2 号', licenseNo: '91330100TEST000003',
+    serviceAreas: ['杭州', '嘉兴'], ownerId, verified: false, offers: []
+  });
+  result = await api('PUT', '/api/state', { cookie: memberBCookie, body: { state } });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+
+  const dashboard = await api('GET', '/api/admin/dashboard', { cookie: superCookie });
+  assert.equal(dashboard.status, 200, JSON.stringify(dashboard.data));
+  assert.ok(dashboard.data.projects.urgentDemand >= 1);
+  assert.ok(dashboard.data.suppliers.profileComplete >= 1);
+  assert.ok(dashboard.data.generatedAt);
 });
 
 test('主站登录后可生成急售区一次性登录令牌', async () => {

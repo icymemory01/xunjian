@@ -566,6 +566,7 @@
               <label class="form-field"><span>所在区县</span><input id="publishDistrict" name="district" type="text" placeholder="例如：临平"></label>
               <label class="form-field"><span>项目阶段 <em>*</em></span><select id="publishStage" name="stage" required></select></label>
               <label class="form-field"><span>工程风险等级 <em>*</em></span><select id="publishRisk" name="riskLevel" required><option value="low">自建 / 小型工程（可接受经济型）</option><option value="medium" selected>一般房建 / 市政工程（常规质量）</option><option value="high">桥梁 / 隧道 / 主体结构（高安全）</option></select></label>
+              <label class="form-field"><span>采购通道 <em>*</em></span><select id="publishProcurementType" name="procurementType" required><option value="normal" selected>普通采购（只匹配常规货源）</option><option value="urgent">急售采购（只匹配急售 / 尾货 / 次品）</option></select></label>
               <label class="form-field"><span>项目预算（万元）<em>*</em></span><input id="publishBudget" name="budgetWan" type="number" min="1" step="1" required placeholder="例如：3200"></label>
               <label class="form-field"><span>报价截止日期 <em>*</em></span><input id="publishDeadline" name="deadline" type="date" required></label>
               <label class="form-field"><span>发布方 / 单位或个人名称 <em>*</em></span><input id="publishOwner" name="ownerName" type="text" required placeholder="请输入单位或个人名称"></label>
@@ -953,6 +954,13 @@
 
     <div class="container workbench-layout">
       <div class="workbench-main">
+        <section class="workbench-card" id="wbDashboardCard">
+          <div class="workbench-card-head">
+            <div><span class="mini-kicker">OPERATIONS DATA</span><h2>运营数据看板</h2><p>汇总主站项目、商家资质、普通 / 急售采购单与急售区咨询响应数据，用于比赛演示与运营复盘。</p></div>
+            <span class="demo-pill">实时数据库</span>
+          </div>
+          <div id="wbDashboard"><div class="wb-empty-line">正在加载运营数据…</div></div>
+        </section>
         <section class="workbench-card" data-superadmin-only hidden>
           <div class="workbench-card-head">
             <div><span class="mini-kicker">平台管理员</span><h2>管理员申请与账号</h2><p>仅总管理可见。审批个人注册时提交的管理员申请；撤销后账号仍保留个人身份，但失去管理员页面。</p></div>

@@ -50,6 +50,8 @@
   var accountOverviewLoading = false;
   var adminEnterprises = null;
   var adminAccounts = null;
+  var adminDashboard = null;
+  var adminDashboardLoading = false;
   var aiChatMessages = [];
   var aiChatBusy = false;
   var aiAssistantReady = false;
@@ -1615,6 +1617,19 @@
     return '<span class="tag risk-tag risk-' + e(risk) + '">' + e(info ? info.short : risk) + '</span>';
   }
 
+  function projectProcurementType(project) {
+    return project && project.procurementType === 'urgent' ? 'urgent' : 'normal';
+  }
+
+  function projectProcurementLabel(project) {
+    return projectProcurementType(project) === 'urgent' ? '急售采购单' : '普通采购单';
+  }
+
+  function projectProcurementTag(project) {
+    var urgent = projectProcurementType(project) === 'urgent';
+    return '<span class="tag ' + (urgent ? 'urgent-tag' : 'soft') + '">' + e(projectProcurementLabel(project)) + '</span>';
+  }
+
   function offerSpec(offer) {
     return String((offer && offer.spec) || (offer && offer.category) || '').trim();
   }
@@ -1744,8 +1759,13 @@
 
   function offerAllowedForProject(project, offer) {
     var risk = projectRisk(project);
-    if (risk !== 'high') return true;
-    return offerListingType(offer) !== 'urgent' && offerQualityGrade(offer) !== 'C';
+    var channel = projectProcurementType(project);
+    if (channel === 'urgent') {
+      return risk !== 'high' && offerListingType(offer) === 'urgent';
+    }
+    if (offerListingType(offer) === 'urgent') return false;
+    if (risk === 'high') return offerQualityGrade(offer) !== 'C';
+    return true;
   }
 
   function bestOfferForMaterial(supplier, material, project) {
@@ -1762,7 +1782,10 @@
       if (specA !== specB) return specA - specB;
       var quality = offerQualityInfo(b).score - offerQualityInfo(a).score;
       if (quality !== 0) return quality;
-      if (offerListingType(a) !== offerListingType(b)) return offerListingType(a) === 'normal' ? -1 : 1;
+      if (offerListingType(a) !== offerListingType(b)) {
+        if (projectProcurementType(project) === 'urgent') return offerListingType(a) === 'urgent' ? -1 : 1;
+        return offerListingType(a) === 'normal' ? -1 : 1;
+      }
       return Number(a.price) - Number(b.price);
     });
     return offers[0];
@@ -1865,7 +1888,7 @@
     var verified = getVerifiedCompanies();
     if (!query) return verified;
     return verified.filter(function (c) {
-      var haystack = [c.name, c.short, c.city, c.province, c.type, c.creditNo]
+      var haystack = [c.name, c.short, c.city, c.province, c.type, c.creditNo, c.address, c.district]
         .concat(c.certificates || [])
         .join(' ');
       return matchesTokens(query, haystack);
@@ -3459,6 +3482,7 @@
       (project.hot ? '<span class="tag hot">本周重点</span>' : '') +
       '<span class="tag">' + e(project.stage) + '</span>' +
       projectRiskTag(project) +
+      projectProcurementTag(project) +
       '<span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span>' +
       (status === 'completed' ? '<span class="status-chip success">已匹配完成</span>' : '') +
       (project.demo ? '<span class="status-chip neutral">演示项目</span>' : '') +
@@ -3523,6 +3547,7 @@
       (project.hot ? '<span class="tag hot">本周重点</span>' : '') +
       '<span class="tag">' + e(project.stage) + '</span>' +
       projectRiskTag(project) +
+      projectProcurementTag(project) +
       '<span class="status-chip success"><svg class="icon"><use href="#i-shield-check"></use></svg>标书已核验</span>' +
       statusTag +
       (project.demo ? '<span class="status-chip neutral">演示项目</span>' : '') +
@@ -3552,6 +3577,7 @@
       '<div class="detail-fact"><small>项目地区</small><strong><svg class="icon"><use href="#i-pin"></use></svg>' + e(project.province) + ' · ' + e(project.city) + (project.district ? ' · ' + e(project.district) : '') + '</strong></div>' +
       '<div class="detail-fact"><small>项目阶段</small><strong>' + e(project.stage) + '</strong></div>' +
       '<div class="detail-fact"><small>工程风险等级</small><strong>' + e(RISK_LEVELS[projectRisk(project)] ? RISK_LEVELS[projectRisk(project)].label : '一般房建 / 市政工程') + '</strong></div>' +
+      '<div class="detail-fact"><small>采购通道</small><strong>' + e(projectProcurementLabel(project)) + '</strong></div>' +
       '<div class="detail-fact"><small>项目预算</small><strong>' + fmtBudget(project.budgetWan) + '</strong></div>' +
       '<div class="detail-fact"><small>报价截止日期</small><strong><svg class="icon"><use href="#i-clock"></use></svg>' + fmtDate(project.deadline) + '</strong></div>' +
       '<div class="detail-fact"><small>上线时间</small><strong><svg class="icon"><use href="#i-check-circle"></use></svg>' + fmtDate(project.verifiedAt) + '</strong></div>' +
@@ -3571,6 +3597,7 @@
       '<li><span>发布方</span><strong>' + e(project.ownerName) + '</strong></li>' +
       '</ul>' +
       (remaining > 0 ? '<button class="btn btn-primary btn-sm" type="button" data-action="match-project" data-project-id="' + e(project.id) + '">开始智能匹配 <svg class="icon"><use href="#i-arrow"></use></svg></button>' : '') +
+      (projectProcurementType(project) === 'urgent' ? '<button class="btn btn-outline btn-sm" type="button" data-action="open-jishou">去急售区看货源</button>' : '') +
       '</section>' +
       '<section class="side-card">' +
       '<span class="mini-kicker">对接记录</span>' +
@@ -3753,7 +3780,8 @@
       '<div class="supply-price">' + fmtMoney(offer.price) + '<small>/' + e(CATALOG[offer.category] ? CATALOG[offer.category].unit : '') + '</small></div>' +
       '</div>' +
       '<div class="project-meta-row">' +
-      '<span><svg class="icon"><use href="#i-building"></use></svg>' + e(supplier.name) + ' · ' + e(supplier.city) + '</span>' +
+      '<span><svg class="icon"><use href="#i-building"></use></svg>' + e(supplier.name) + ' · ' + e(supplier.city) + (supplier.district ? ' · ' + e(supplier.district) : '') + '</span>' +
+      (supplier.serviceAreas && supplier.serviceAreas.length ? '<span><svg class="icon"><use href="#i-pin"></use></svg>可服务 ' + e(supplier.serviceAreas.slice(0, 3).join(' / ')) + '</span>' : '') +
       '<span><svg class="icon"><use href="#i-layers"></use></svg>可供 ' + fmtQty(offer.capacity) + ' ' + e(CATALOG[offer.category] ? CATALOG[offer.category].unit : '') + ' / 月</span>' +
       '<span><svg class="icon"><use href="#i-clock"></use></svg>交期 ' + e(offer.leadDays) + ' 天</span>' +
       (company ? '<span><svg class="icon"><use href="#i-shield-check"></use></svg>信用分 ' + company.creditScore + '</span>' : '') +
@@ -4303,6 +4331,13 @@
   /* ---------------------------------------------------------
      Smart match
      --------------------------------------------------------- */
+  function matchChannelNoticeHtml(project) {
+    if (projectProcurementType(project) === 'urgent') {
+      return '<p class="form-note risk-note low"><svg class="icon"><use href="#i-alert"></use></svg>当前为急售采购单：只匹配已核验的急售货源，不匹配普通新货；急售原因、锈蚀与质保情况请自行现场核验。</p>';
+    }
+    return '<p class="form-note"><svg class="icon"><use href="#i-info"></use></svg>当前为普通采购单：只匹配常规货源，急售 / 次品 / 尾货不会进入本单匹配结果。</p>';
+  }
+
   function matchRiskNoticeHtml(project) {
     var risk = projectRisk(project);
     if (risk === 'high') {
@@ -4347,7 +4382,7 @@
       return '<option value="' + e(m.id) + '"' + (m.id === material.id ? ' selected' : '') + '>' + e(m.category) + (m.spec ? ' · ' + e(m.spec) : '') + '（还差 ' + fmtQty(materialRemaining(m)) + ' ' + e(m.unit) + '）</option>';
     }).join('');
     var projectOptions = eligible.map(function (p) {
-      return '<option value="' + e(p.id) + '"' + (p.id === project.id ? ' selected' : '') + '>' + e(p.name) + ' · ' + e(p.city) + '</option>';
+      return '<option value="' + e(p.id) + '"' + (p.id === project.id ? ' selected' : '') + '>' + e(projectProcurementLabel(p)) + ' · ' + e(p.name) + ' · ' + e(p.city) + '</option>';
     }).join('');
 
     return '<section class="match-controls-card">' +
@@ -4362,7 +4397,9 @@
       '<span>报价截止 <strong>' + fmtDate(project.deadline) + '</strong></span>' +
       '<span>剩余材料 <strong>' + projectRemainingCount(project) + ' 项</strong></span>' +
       '<span>工程风险 <strong>' + e(RISK_LEVELS[projectRisk(project)] ? RISK_LEVELS[projectRisk(project)].label : '一般房建 / 市政工程') + '</strong></span>' +
+      '<span>采购通道 <strong>' + e(projectProcurementLabel(project)) + '</strong></span>' +
       '</div>' +
+      matchChannelNoticeHtml(project) +
       matchRiskNoticeHtml(project) +
       '<p class="form-note"><svg class="icon"><use href="#i-info"></use></svg>切换项目或材料后，结果会自动重新计算。</p>' +
       '</section>';
@@ -4376,15 +4413,18 @@
     var remaining = materialRemaining(material);
     var header = '<div class="match-results-head">' +
       '<div><h2>' + e(material.category) + ' · 供应商匹配</h2><p>为「' + e(project.name) + '」的 ' + e(material.category) + ' 缺口 ' + fmtQty(remaining) + ' ' + e(material.unit) + ' 排序，共找到 ' + matches.length + ' 家可供供应商。</p></div>' +
+      projectProcurementTag(project) +
       '<span class="status-chip neutral">' + matches.length + ' 家可选</span>' +
       '</div>';
 
     if (!matches.length) {
+      var urgentChannel = projectProcurementType(project) === 'urgent';
       return header + '<div class="empty-state">' +
         '<span class="empty-icon"><svg class="icon"><use href="#i-truck"></use></svg></span>' +
-        '<h3>暂未找到能供这款材料的供应商</h3>' +
-        '<p>可以换一种材料；如果这是新品类，后续版本会开放供应商入驻来补充供给。</p>' +
+        '<h3>' + (urgentChannel ? '急售区暂无可供这款材料的已核验货源' : '暂未找到能供这款材料的常规供应商') + '</h3>' +
+        '<p>' + (urgentChannel ? '可以到急售区查看其他在售货源，或通知卖家发布该品类急售信息。' : '可以换一种材料；如果这是新品类，后续版本会开放供应商入驻来补充供给。') + '</p>' +
         '<button class="btn btn-outline btn-sm" type="button" data-action="open-project" data-project-id="' + e(project.id) + '">返回项目详情</button>' +
+        (urgentChannel ? ' <button class="btn btn-outline btn-sm" type="button" data-action="open-jishou">打开急售区</button>' : '') +
         '</div>';
     }
 
@@ -4640,6 +4680,7 @@
       '<div>' +
       '<div class="company-name-row"><h2>' + e(company.name) + '</h2><span class="demo-pill">已核验企业</span></div>' +
       '<p class="company-meta"><svg class="icon"><use href="#i-pin"></use></svg>' + e(company.province) + ' ' + e(company.city) + ' · ' + e(company.type) + ' · 入驻 ' + e(company.joinedAt) + '</p>' +
+      ((company.address || company.licenseNo) ? '<p class="company-meta"><svg class="icon"><use href="#i-building"></use></svg>' + e(company.address || '经营地址未填写') + (company.district ? ' · ' + e(company.district) : '') + (company.licenseNo ? ' · 执照 ' + e(company.licenseNo) : '') + '</p>' : '') +
       '<div class="badge-row">' + badges + '</div>' +
       '</div>' +
       '</div>' +
@@ -5029,7 +5070,72 @@
     }
   }
 
+  function dashboardMetricHtml(label, value, hint) {
+    return '<div class="dashboard-metric"><span>' + e(label) + '</span><strong>' + e(value) + '</strong>' + (hint ? '<small>' + e(hint) + '</small>' : '') + '</div>';
+  }
+
+  function dashboardBarsHtml(title, rows) {
+    var max = rows && rows.length ? Math.max.apply(null, rows.map(function (row) { return Number(row.count) || 0; })) : 0;
+    return '<div class="dashboard-panel"><h3>' + e(title) + '</h3>' +
+      (rows && rows.length ? rows.map(function (row) {
+        var pct = max > 0 ? Math.max(4, Math.round(((Number(row.count) || 0) / max) * 100)) : 0;
+        return '<div class="dashboard-bar-row"><span>' + e(row.name) + '</span><div class="dashboard-bar"><i style="width:' + pct + '%"></i></div><b>' + e(row.count) + '</b></div>';
+      }).join('') : '<p class="wb-empty-line">暂无数据。</p>') +
+      '</div>';
+  }
+
+  function paintAdminDashboard() {
+    var box = $('#wbDashboard');
+    if (!box) return;
+    if (storageMode !== 'api') {
+      box.innerHTML = '<div class="wb-empty-line">运营数据看板需要服务端数据库；当前为离线本机模式，仅展示本地演练数据。</div>';
+      return;
+    }
+    if (!adminDashboard) {
+      box.innerHTML = '<div class="wb-empty-line">正在加载运营数据…</div>';
+      return;
+    }
+    var data = adminDashboard;
+    var urgent = data.urgent || {};
+    box.innerHTML =
+      '<div class="dashboard-metrics">' +
+      dashboardMetricHtml('已核验项目', data.projects ? data.projects.verified : 0, '待核验 ' + (data.projects ? data.projects.pending : 0)) +
+      dashboardMetricHtml('商家资料完整', data.suppliers ? data.suppliers.profileComplete : 0, '已核验供应商 ' + (data.suppliers ? data.suppliers.verified : 0)) +
+      dashboardMetricHtml('普通 / 急售采购单', (data.projects ? data.projects.normalDemand : 0) + ' / ' + (data.projects ? data.projects.urgentDemand : 0), '按采购通道分流') +
+      dashboardMetricHtml('急售在售货源', urgent.active || 0, '急售卖家 ' + (urgent.sellers || 0) + ' 家') +
+      dashboardMetricHtml('急售咨询 / 意向', (urgent.inquiries || 0) + ' / ' + (urgent.intents || 0), '已回复 ' + (urgent.replied || 0) + ' 条') +
+      dashboardMetricHtml('联系卖家次数', urgent.contacts || 0, '主站项目 / 锁定 ' + (data.projects ? data.projects.total : 0) + ' / ' + (data.deals || 0)) +
+      dashboardMetricHtml('同城可匹配需求', data.sameCityDemand || 0, '按城市与品类匹配') +
+      dashboardMetricHtml('平台经手交易资金', '¥0', '只做撮合，不碰资金') +
+      '</div>' +
+      '<div class="dashboard-panels">' +
+      dashboardBarsHtml('城市分布', data.cities || []) +
+      dashboardBarsHtml('品类分布', data.categories || []) +
+      '</div>' +
+      '<p class="dashboard-note">数据来源：主站 projects / suppliers / quotes / deals 与急售区 jsq_listings / jsq_inquiries / jsq_contact_events；生成时间 ' + e(fmtDateTime(data.generatedAt)) + '。</p>';
+  }
+
+  async function loadAdminDashboard() {
+    if (storageMode !== 'api' || adminDashboardLoading) return;
+    adminDashboardLoading = true;
+    try {
+      var response = await fetch('/api/admin/dashboard', { cache: 'no-store' });
+      var data = {};
+      try { data = await response.json(); } catch (error) { /* ignore */ }
+      if (!response.ok) throw new Error(data.error || '运营数据加载失败');
+      adminDashboard = data;
+      paintAdminDashboard();
+    } catch (error) {
+      var box = $('#wbDashboard');
+      if (box) box.innerHTML = '<div class="wb-empty-line">运营数据加载失败：' + e(error.message || '请稍后重试。') + '</div>';
+    } finally {
+      adminDashboardLoading = false;
+    }
+  }
+
   function renderWorkbench() {
+    paintAdminDashboard();
+    loadAdminDashboard();
     var pendingProjects = store.projects.filter(function (p) { return !p.verified; }).sort(function (a, b) {
       return String(b.createdAt || b.publishedAt).localeCompare(String(a.createdAt || a.publishedAt));
     });
@@ -5116,6 +5222,11 @@
       '<div class="project-meta">' +
       (offer ? '<span>月供 ' + fmtQty(offer.capacity) + ' ' + e(unit) + '</span><span>报价 ' + fmtMoney(offer.price) + '/' + e(unit) + '</span><span>成本 ' + fmtMoney(offer.cost) + '/' + e(unit) + '</span><span>交期 ' + e(offer.leadDays) + ' 天</span>' : '') +
       (company ? '<span>信用档案待启用</span>' : '') +
+      '</div>' +
+      '<div class="supplier-detail-line">' +
+      '<span>经营地址：' + e(supplier.address || '未填写') + (supplier.district ? ' · ' + e(supplier.district) : '') + '</span>' +
+      '<span>营业执照号：' + e(supplier.licenseNo || '未填写') + '</span>' +
+      '<span>可服务区域：' + e((supplier.serviceAreas || []).join('、') || '未填写') + '</span>' +
       '</div>' +
       '<div class="wb-item-tags">' + quals + '</div>' +
       '</div>' +
@@ -5380,6 +5491,10 @@
     var categoryOptions = Object.keys(CATALOG).map(function (category) {
       return '<option value="' + e(category) + '">' + e(category) + '</option>';
     }).join('');
+    var authUser = authSession && authSession.user ? authSession.user : null;
+    var enterprise = authUser && authUser.enterprise ? authUser.enterprise : null;
+    var defaultLicenseNo = enterprise && enterprise.creditCode ? enterprise.creditCode : '';
+    var defaultServiceArea = authUser && authUser.city ? authUser.city : '';
 
     openModal(
       '<div class="modal-head"><span class="mini-kicker">SUPPLIER ONBOARDING</span><h2 id="modalTitle">供应商入驻</h2>' +
@@ -5387,7 +5502,11 @@
       '<form id="supplierForm" novalidate>' +
       '<div class="form-grid">' +
       '<label class="form-field span-2"><span>企业名称 <em>*</em></span><input id="supplierName" type="text" required placeholder="请输入企业全称"></label>' +
+      '<label class="form-field span-2"><span>经营地址 <em>*</em></span><input id="supplierAddress" type="text" required maxlength="120" placeholder="例如：杭州市临平区崇贤街道钢材市场 3 号库"></label>' +
       '<label class="form-field"><span>所在城市 <em>*</em></span><select id="supplierCity" required>' + cityOptions + '</select></label>' +
+      '<label class="form-field"><span>所在区县</span><input id="supplierDistrict" type="text" maxlength="30" placeholder="例如：临平"></label>' +
+      '<label class="form-field"><span>营业执照号 / 统一社会信用代码 <em>*</em></span><input id="supplierLicenseNo" type="text" required maxlength="30" placeholder="18 位统一社会信用代码" value="' + e(defaultLicenseNo) + '"></label>' +
+      '<label class="form-field"><span>可服务区域 <em>*</em></span><input id="supplierServiceAreas" type="text" required placeholder="例如：杭州、嘉兴、湖州（用逗号分隔）" value="' + e(defaultServiceArea) + '"></label>' +
       '<label class="form-field"><span>主营材料 <em>*</em></span><select id="supplierCategory" required>' + categoryOptions + '</select></label>' +
       '<label class="form-field"><span>规格型号 <em>*</em></span><input id="supplierSpec" type="text" required placeholder="例如：HRB400E 20mm"></label>' +
       '<label class="form-field"><span>可供数量 / 月 <em>*</em></span><div class="input-with-unit"><input id="supplierCapacity" type="number" min="0.01" step="0.01" required placeholder="0"><b id="supplierUnit">' + e(CATALOG[Object.keys(CATALOG)[0]].unit) + '</b></div></label>' +
@@ -5418,7 +5537,11 @@
       }
 
       var name = $('#supplierName').value.trim();
+      var address = $('#supplierAddress').value.trim();
       var city = $('#supplierCity').value;
+      var district = $('#supplierDistrict').value.trim();
+      var licenseNo = $('#supplierLicenseNo').value.trim().toUpperCase();
+      var serviceAreas = $('#supplierServiceAreas').value.split(/[,，、\n]/).map(function (item) { return item.trim(); }).filter(Boolean);
       var category = categorySelect.value;
       var spec = $('#supplierSpec').value.trim();
       var capacity = Number($('#supplierCapacity').value);
@@ -5431,6 +5554,10 @@
       var imageError = validateImageFile(imageFile);
 
       if (!name || !city || !category || !spec) { showToast('请完整填写企业、城市、主营材料与规格型号。'); return; }
+      if (address.length < 5 || address.length > 120) { showToast('请填写有效的经营地址（5-120 个字符）。'); return; }
+      if (!/^[0-9A-Z]{8,30}$/.test(licenseNo)) { showToast('请填写有效的营业执照号 / 统一社会信用代码。'); return; }
+      if (!serviceAreas.length) { showToast('请至少填写一个可服务区域。'); return; }
+      if (serviceAreas.length > 12) { showToast('可服务区域最多填写 12 个。'); return; }
       if (store.suppliers.some(function (s) { return s.name === name; })) {
         showToast('该企业已经提交过供应商入驻，请勿重复提交。');
         return;
@@ -5470,6 +5597,10 @@
         name: name,
         short: name.slice(0, 1),
         city: city,
+        district: district,
+        address: address,
+        licenseNo: licenseNo,
+        serviceAreas: serviceAreas,
         verified: false,
         createdByUser: true,
         ownerId: currentOwnerId(),
@@ -5503,6 +5634,10 @@
         short: name.slice(0, 1),
         type: '建材供应商',
         city: city,
+        district: district,
+        address: address,
+        licenseNo: licenseNo,
+        serviceAreas: serviceAreas,
         province: provinceOfCity(city),
         verified: false,
         ownerId: currentOwnerId(),
@@ -5542,6 +5677,10 @@
       company.metrics = { qualification: 86, performance: 72, chamber: 70, completeness: 82 };
       var certs = (supplier.qualifications || []).filter(function (q) { return q && q.indexOf('待核验') === -1; });
       company.certificates = certs.length ? certs : ['营业执照'];
+      if (supplier.district) company.district = supplier.district;
+      if (supplier.address) company.address = supplier.address;
+      if (supplier.licenseNo) company.licenseNo = supplier.licenseNo;
+      if (supplier.serviceAreas) company.serviceAreas = supplier.serviceAreas;
     }
     saveStore();
     normalizeMatchSelection();
@@ -5653,6 +5792,16 @@
       deadline.value = addDaysISO(todayISO(), 30);
       deadline.min = todayISO();
     }
+    var riskSelect = $('#publishRisk');
+    if (riskSelect) {
+      riskSelect.addEventListener('change', function () {
+        var channel = $('#publishProcurementType');
+        if (riskSelect.value === 'high' && channel && channel.value === 'urgent') {
+          channel.value = 'normal';
+          showToast('高安全项目不能选择急售采购通道，已切换为普通采购。');
+        }
+      });
+    }
 
     document.getElementById('publishForm').addEventListener('submit', onPublishSubmit);
 
@@ -5724,9 +5873,11 @@
     var citySelect = $('#publishCity');
     var stageSelect = $('#publishStage');
     var riskSelect = $('#publishRisk');
+    var procurementSelect = $('#publishProcurementType');
     if (citySelect) citySelect.value = '';
     if (stageSelect) stageSelect.value = '';
     if (riskSelect) riskSelect.value = 'medium';
+    if (procurementSelect) procurementSelect.value = 'normal';
     var deadline = $('#publishDeadline');
     if (deadline) deadline.value = addDaysISO(todayISO(), 30);
     var rows = $('#materialRows');
@@ -5838,6 +5989,12 @@
     var riskInput = $('#publishRisk');
     var riskLevel = riskInput ? riskInput.value : 'medium';
     if (!RISK_LEVELS[riskLevel]) riskLevel = 'medium';
+    var procurementInput = $('#publishProcurementType');
+    var procurementType = procurementInput && procurementInput.value === 'urgent' ? 'urgent' : 'normal';
+    if (procurementType === 'urgent' && riskLevel === 'high') {
+      showToast('高安全项目不能选择急售采购通道，请改为普通采购。');
+      return;
+    }
     if (deadline < todayISO()) {
       showToast('报价截止日期不能早于今天。');
       return;
@@ -5867,6 +6024,7 @@
         district: $('#publishDistrict').value.trim(),
         stage: $('#publishStage').value,
         riskLevel: riskLevel,
+        procurementType: procurementType,
         budgetWan: Number($('#publishBudget').value),
         ownerName: $('#publishOwner').value.trim(),
         description: $('#publishDescription').value.trim(),
@@ -7027,6 +7185,8 @@
       stage: project.stage,
       riskLevel: project.riskLevel || 'medium',
       riskLabel: projectRiskLabel(project),
+      procurementType: projectProcurementType(project),
+      procurementLabel: projectProcurementLabel(project),
       budgetWan: project.budgetWan,
       status: projectStatus(project),
       deadline: project.deadline || '',

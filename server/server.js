@@ -46,6 +46,7 @@ const COLLECTIONS = ['projects', 'suppliers', 'companies', 'blacklist', 'deals',
 const RISK_LEVEL_SET = new Set(['low', 'medium', 'high']);
 const QUALITY_GRADE_SET = new Set(['A', 'B', 'C']);
 const LISTING_TYPE_SET = new Set(['normal', 'urgent']);
+const PROCUREMENT_TYPE_SET = new Set(['normal', 'urgent']);
 const OFFER_REVIEW_STATUS_SET = new Set(['pending', 'approved', 'rejected']);
 const ALLOWED_UPLOAD_EXTS = new Set(['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png']);
 
@@ -157,6 +158,52 @@ async function handleJishouSso(req, res) {
   });
 }
 
+function verifyXunjianSsoToken(token, secret) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, status: 400, message: '登录凭证无效' };
+  const expected = crypto.createHmac('sha256', secret).update(parts[0]).digest('base64url');
+  const left = Buffer.from(parts[1]);
+  const right = Buffer.from(expected);
+  if (left.length !== right.length || !crypto.timingSafeEqual(left, right)) return { ok: false, status: 401, message: '登录凭证签名无效' };
+  let payload;
+  try { payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch (error) { return { ok: false, status: 400, message: '登录凭证内容无效' }; }
+  if (!payload || payload.aud !== 'xunjian') return { ok: false, status: 401, message: '登录凭证来源无效' };
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(payload.exp) || payload.exp <= now) return { ok: false, status: 401, message: '登录凭证已过期' };
+  if (!payload.iat || payload.iat > now + 60) return { ok: false, status: 401, message: '登录凭证时间无效' };
+  if (!payload.jti) return { ok: false, status: 400, message: '登录凭证缺少唯一标识' };
+  return { ok: true, payload };
+}
+
+async function handleXunjianSso(req, res) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method Not Allowed');
+  const secret = String(process.env.XUNJIAN_SSO_SECRET || '').trim();
+  if (secret.length < 32) return sendError(res, 503, '主站登录联动尚未配置共享密钥');
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch (error) { return sendError(res, 400, '请求地址无效'); }
+  const check = verifyXunjianSsoToken(url.searchParams.get('token') || '', secret);
+  if (!check.ok) return sendError(res, check.status, check.message);
+  const payload = check.payload;
+  const now = Date.now();
+  db.exec('CREATE TABLE IF NOT EXISTS sso_tokens (jti TEXT PRIMARY KEY, used_at INTEGER NOT NULL)');
+  try {
+    db.prepare('DELETE FROM sso_tokens WHERE used_at < ?').run(now - 24 * 3600 * 1000);
+    db.prepare('INSERT INTO sso_tokens (jti, used_at) VALUES (?, ?)').run(String(payload.jti), now);
+  } catch (error) {
+    if (/UNIQUE|constraint/i.test(String(error.message))) return sendError(res, 409, '该登录凭证已使用，请回到急售区重新点击“常规货源”');
+    return sendError(res, 500, '登录凭证处理失败');
+  }
+  let row = null;
+  if (payload.sub) row = db.prepare('SELECT * FROM users WHERE id = ?').get(String(payload.sub));
+  if (!row && payload.phone) row = findAccountByIdentifier(String(payload.phone));
+  if (!row && payload.email) row = findAccountByIdentifier(String(payload.email));
+  if (!row) return sendError(res, 404, '未找到对应主站账号');
+  if (row.role !== 'enterprise' && row.role !== 'individual') return sendError(res, 403, '当前账号无法登录主站');
+  createSession(req, res, row.role, row.id);
+  res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' });
+  res.end();
+}
+
 function getSuperAdminIdentifiers() {
   const raw = String(
     process.env.XUNJIAN_SUPER_ADMIN_IDENTIFIERS || process.env.XUNJIAN_SUPER_ADMIN_IDENTIFIER || ''
@@ -195,6 +242,10 @@ function setMeta(key, value) {
 function getVersion() {
   const value = Number(getMeta('data_version'));
   return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function tableExists(name) {
+  return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(String(name)));
 }
 
 function writeStateRows(state, version) {
@@ -1840,6 +1891,129 @@ async function handleLogout(req, res) {
   return sendJson(res, 200, { ok: true });
 }
 
+async function handleAdminDashboard(req, res) {
+  if (req.method !== 'GET') return sendError(res, 405, 'Method Not Allowed');
+  const auth = getAuth(req);
+  if (!isPlatformAdmin(auth)) return sendError(res, 403, '仅平台管理员可以查看运营数据看板');
+  const state = getState();
+  const projects = Array.isArray(state.projects) ? state.projects : [];
+  const suppliers = Array.isArray(state.suppliers) ? state.suppliers : [];
+  const quotes = Array.isArray(state.quotes) ? state.quotes : [];
+  const deals = Array.isArray(state.deals) ? state.deals : [];
+  const verifiedProjects = projects.filter(function (project) { return project && project.verified === true; });
+  const verifiedSuppliers = suppliers.filter(function (supplier) { return supplier && supplier.verified === true; });
+
+  let approvedOffers = 0;
+  let pendingOffers = 0;
+  let urgentOffers = 0;
+  suppliers.forEach(function (supplier) {
+    (Array.isArray(supplier.offers) ? supplier.offers : []).forEach(function (offer) {
+      if (!offer) return;
+      const status = offerReviewStatus(supplier, offer);
+      if (status === 'approved') {
+        approvedOffers += 1;
+        if (offerListingType(offer) === 'urgent') urgentOffers += 1;
+      } else if (status === 'pending') {
+        pendingOffers += 1;
+      }
+    });
+  });
+
+  const sameCityPairs = new Set();
+  verifiedSuppliers.forEach(function (supplier) {
+    (Array.isArray(supplier.offers) ? supplier.offers : []).forEach(function (offer) {
+      if (offer && offerReviewStatus(supplier, offer) === 'approved') {
+        sameCityPairs.add(String(supplier.city || '') + '|' + String(offer.category || ''));
+      }
+    });
+  });
+  let sameCityDemand = 0;
+  verifiedProjects.forEach(function (project) {
+    const categories = new Set((Array.isArray(project.materials) ? project.materials : []).map(function (item) { return String(item && item.category || ''); }));
+    categories.forEach(function (category) {
+      if (sameCityPairs.has(String(project.city || '') + '|' + category)) sameCityDemand += 1;
+    });
+  });
+
+  const cityCounts = {};
+  const categoryCounts = {};
+  function addCity(city) {
+    const key = String(city || '').trim();
+    if (!key) return;
+    cityCounts[key] = (cityCounts[key] || 0) + 1;
+  }
+  function addCategory(category) {
+    const key = String(category || '').trim();
+    if (!key) return;
+    categoryCounts[key] = (categoryCounts[key] || 0) + 1;
+  }
+  verifiedProjects.forEach(function (project) {
+    addCity(project.city);
+    (Array.isArray(project.materials) ? project.materials : []).forEach(function (item) { addCategory(item && item.category); });
+  });
+  verifiedSuppliers.forEach(function (supplier) { addCity(supplier.city); });
+  const urgent = { active: 0, regularActive: 0, inquiries: 0, intents: 0, replied: 0, contacts: 0, sellers: 0 };
+  if (tableExists('jsq_listings')) {
+    const nowIso = new Date().toISOString();
+    urgent.active = Number(db.prepare("SELECT COUNT(*) AS c FROM jsq_listings WHERE zone = 'urgent' AND status = 'active' AND expires_at >= ?").get(nowIso).c) || 0;
+    urgent.regularActive = Number(db.prepare("SELECT COUNT(*) AS c FROM jsq_listings WHERE zone = 'regular' AND status = 'active' AND expires_at >= ?").get(nowIso).c) || 0;
+    const rows = db.prepare("SELECT city, category FROM jsq_listings WHERE status = 'active' AND expires_at >= ?").all(nowIso);
+    rows.forEach(function (row) { addCity(row.city); addCategory(row.category); });
+    if (tableExists('jsq_inquiries')) {
+      urgent.inquiries = Number(db.prepare('SELECT COUNT(*) AS c FROM jsq_inquiries').get().c) || 0;
+      urgent.intents = Number(db.prepare("SELECT COUNT(*) AS c FROM jsq_inquiries WHERE kind = 'intent'").get().c) || 0;
+      urgent.replied = Number(db.prepare("SELECT COUNT(*) AS c FROM jsq_inquiries WHERE seller_reply IS NOT NULL AND trim(seller_reply) <> ''").get().c) || 0;
+    }
+    if (tableExists('jsq_contact_events')) {
+      urgent.contacts = Number(db.prepare('SELECT COUNT(*) AS c FROM jsq_contact_events').get().c) || 0;
+    }
+    urgent.sellers = Number(db.prepare("SELECT COUNT(DISTINCT seller_id) AS c FROM jsq_listings WHERE zone = 'urgent' AND status = 'active' AND expires_at >= ?").get(nowIso).c) || 0;
+  }
+
+  function topRows(counts, limit) {
+    return Object.keys(counts).map(function (name) { return { name: name, count: counts[name] }; })
+      .sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'); })
+      .slice(0, limit);
+  }
+
+  const usersTotal = Number(db.prepare('SELECT COUNT(*) AS c FROM users').get().c) || 0;
+  const adminCount = Number(db.prepare('SELECT COUNT(*) AS c FROM users WHERE is_admin = 1').get().c) || 0;
+  const enterpriseCounts = { total: 0, active: 0, pending: 0 };
+  if (tableExists('enterprises')) {
+    enterpriseCounts.total = Number(db.prepare('SELECT COUNT(*) AS c FROM enterprises').get().c) || 0;
+    enterpriseCounts.active = Number(db.prepare("SELECT COUNT(*) AS c FROM enterprises WHERE status = 'active'").get().c) || 0;
+    enterpriseCounts.pending = Number(db.prepare("SELECT COUNT(*) AS c FROM enterprises WHERE status IN ('pending_review','pending_rating')").get().c) || 0;
+  }
+
+  return sendJson(res, 200, {
+    generatedAt: new Date().toISOString(),
+    projects: {
+      total: projects.length,
+      verified: verifiedProjects.length,
+      pending: projects.length - verifiedProjects.length,
+      normalDemand: projects.filter(function (project) { return projectProcurementType(project) === 'normal'; }).length,
+      urgentDemand: projects.filter(function (project) { return projectProcurementType(project) === 'urgent'; }).length
+    },
+    suppliers: {
+      total: suppliers.length,
+      verified: verifiedSuppliers.length,
+      pending: suppliers.length - verifiedSuppliers.length,
+      profileComplete: suppliers.filter(function (supplier) {
+        return Boolean(String(supplier.address || '').trim() && String(supplier.licenseNo || '').trim());
+      }).length
+    },
+    offers: { approved: approvedOffers, pending: pendingOffers, urgent: urgentOffers },
+    quotes: quotes.length,
+    deals: deals.length,
+    sameCityDemand: sameCityDemand,
+    users: { total: usersTotal, admins: adminCount },
+    enterprises: enterpriseCounts,
+    urgent: urgent,
+    cities: topRows(cityCounts, 8),
+    categories: topRows(categoryCounts, 8)
+  });
+}
+
 /* ---------- Enterprise state-change guard ---------- */
 function cloneJson(value) {
   return JSON.parse(JSON.stringify(value));
@@ -1903,6 +2077,10 @@ function normalizeSpecForGuard(value) {
   return String(value == null ? '' : value).trim().toLowerCase();
 }
 
+function offerListingType(offer) {
+  return String((offer && offer.listingType) || '') === 'urgent' ? 'urgent' : 'normal';
+}
+
 function offerReviewStatus(supplier, offer) {
   const raw = String((offer && offer.reviewStatus) || '');
   if (OFFER_REVIEW_STATUS_SET.has(raw)) return raw;
@@ -1912,6 +2090,25 @@ function offerReviewStatus(supplier, offer) {
 function projectRiskForGuard(project) {
   const raw = String((project && project.riskLevel) || '');
   return RISK_LEVEL_SET.has(raw) ? raw : 'medium';
+}
+
+function projectProcurementType(project) {
+  return String((project && project.procurementType) || '') === 'urgent' ? 'urgent' : 'normal';
+}
+
+function validateSupplierProfile(supplier) {
+  const address = String(supplier.address || '').trim();
+  const district = String(supplier.district || '').trim();
+  const licenseNo = normalizeCreditCode(supplier.licenseNo || '');
+  const serviceAreas = Array.isArray(supplier.serviceAreas)
+    ? supplier.serviceAreas.map(function (item) { return String(item || '').trim(); }).filter(Boolean)
+    : [];
+  if (address.length < 5 || address.length > 120) throw httpError(400, '请填写供应商经营地址（5-120 个字符）');
+  if (district.length > 30) throw httpError(400, '供应商所在区县名称过长');
+  if (!/^[0-9A-Z]{8,30}$/.test(licenseNo)) throw httpError(400, '请填写有效的营业执照号 / 统一社会信用代码');
+  if (!serviceAreas.length) throw httpError(400, '请填写至少一个可服务区域');
+  if (serviceAreas.length > 12) throw httpError(400, '可服务区域最多填写 12 个');
+  if (serviceAreas.some(function (item) { return item.length > 30; })) throw httpError(400, '可服务区域名称过长');
 }
 
 function validateOfferChanges(previousSupplier, incomingSupplier, role) {
@@ -1997,6 +2194,12 @@ function validateQuoteForGuard(quote, projects, suppliers, user) {
     throw httpError(400, '报价对应的货源必须通过人工核验');
   }
   if (offer.category !== material.category) throw httpError(400, '货源品类与项目材料不匹配');
+  if (projectProcurementType(project) === 'normal' && offerListingType(offer) === 'urgent') {
+    throw httpError(400, '普通采购单只能选择常规货源，不能选择急售货源');
+  }
+  if (projectProcurementType(project) === 'urgent' && offerListingType(offer) !== 'urgent') {
+    throw httpError(400, '急售采购单只能选择急售货源，不能选择常规货源');
+  }
   if (projectRiskForGuard(project) === 'high' && (offer.listingType === 'urgent' || String(offer.qualityGrade || 'B') === 'C')) {
     throw httpError(400, '桥梁、隧道、主体结构等高安全项目不能选择急售或经济型货源');
   }
@@ -2068,6 +2271,12 @@ function assertEnterpriseStateChange(current, next, user, role) {
     if (project.riskLevel && !RISK_LEVEL_SET.has(String(project.riskLevel))) {
       deny('项目风险等级无效');
     }
+    if (project.procurementType && !PROCUREMENT_TYPE_SET.has(String(project.procurementType))) {
+      deny('项目采购通道无效');
+    }
+    if (projectProcurementType(project) === 'urgent' && projectRiskForGuard(project) === 'high') {
+      deny('高安全项目不能选择急售采购通道');
+    }
     const duplicateKey = projectDuplicateKey(project);
     if (existingProjectKeys.has(duplicateKey)) {
       throw httpError(409, '当前账号已经发布过同名同城市的项目，请勿重复发布');
@@ -2106,6 +2315,7 @@ function assertEnterpriseStateChange(current, next, user, role) {
     if (supplier.verified !== false || supplier.ownerId !== ownerId) {
       deny('当前账号只能新建自己的待核验供应商');
     }
+    validateSupplierProfile(supplier);
     validateOfferChanges(null, supplier, role);
     const duplicateKey = supplierDuplicateKey(supplier);
     if (existingSupplierKeys.has(duplicateKey)) {
@@ -2920,6 +3130,9 @@ async function handleRequest(req, res) {
     if (enterpriseMemberMatch) {
       return handleEnterpriseMemberAction(req, res, enterpriseMemberMatch[1], enterpriseMemberMatch[2]);
     }
+    if (pathname === '/api/admin/dashboard') {
+      return handleAdminDashboard(req, res);
+    }
     if (pathname === '/api/admin/enterprises') {
       return handleAdminEnterpriseList(req, res);
     }
@@ -2958,6 +3171,9 @@ async function handleRequest(req, res) {
     }
     if (pathname === '/api/auth/sso-jishou') {
       return handleJishouSso(req, res);
+    }
+    if (pathname === '/api/auth/sso-xunjian' && req.method === 'GET') {
+      return handleXunjianSso(req, res);
     }
     if (pathname === '/api/auth/logout') {
       return handleLogout(req, res);
