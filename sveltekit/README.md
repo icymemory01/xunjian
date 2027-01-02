@@ -133,7 +133,7 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 回滚方式：
 1. 恢复 Nginx 配置 `/opt/xunjian/backups/nginx-main-pre-cutover-20270102-110646.conf` 和 `/opt/xunjian-jishou/backups/nginx-jishou-pre-cutover-20270102-110646.conf`
 2. `nginx -t && systemctl reload nginx`
-3. `systemctl start xunjian xunjian-jishou`
+3. `systemctl enable --now xunjian xunjian-jishou`
 4. 恢复 MySQL 备份 `/opt/xunjian/backups/mysql-pre-cutover-20270102-110623.sql`（仅当需要回滚切换期间数据时）
 
 切换后不再使用预览 Cookie。
