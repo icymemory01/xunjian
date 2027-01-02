@@ -55,7 +55,7 @@
 				{:else if listing.status === 'offline' || listing.status === 'expired'}
 					<div class="btn-row" style="margin-top:10px"><form method="POST" action="?/renew"><input type="hidden" name="listingId" value={listing.id} /><button class="btn btn-primary btn-sm" type="submit">重新上架 / 续期</button></form></div>
 				{/if}
-				<div class="card-foot"><span>{listing.seller_name}</span><a href={prefix + '/listings/' + listing.id}>查看详情 →</a></div>
+				<div class="card-foot"><span>{listing.seller_name}</span><span class="btn-row"><a href={prefix + '/listings/' + listing.id + '/edit'}>编辑</a><a href={prefix + '/listings/' + listing.id}>查看详情 →</a></span></div>
 			</article>
 		{:else}
 			<div class="empty" style="grid-column:1/-1">还没有发布急售货源。</div>
@@ -86,6 +86,18 @@
 				{:else}
 					<tr><td colspan="6">暂无咨询。</td></tr>
 				{/each}
+			</tbody>
+		</table>
+	</div>
+
+	<div class="section-title"><h2>卖家信用记录</h2><span class="tag">{data.creditEvents?.length || 0} 条</span></div>
+	<div class="table-card">
+		<table>
+			<thead><tr><th>类型</th><th>扣分</th><th>说明</th><th>时间</th></tr></thead>
+			<tbody>
+				{#each data.creditEvents || [] as event}
+					<tr><td><span class="tag orange">{event.type === 'violation' ? '违规' : event.type}</span></td><td>{event.points}</td><td>{event.detail}</td><td>{fmtDate(event.created_at)}</td></tr>
+				{:else}<tr><td colspan="4">暂无信用记录。</td></tr>{/each}
 			</tbody>
 		</table>
 	</div>

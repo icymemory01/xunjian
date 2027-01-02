@@ -77,7 +77,8 @@ export async function getSellerOverview(userId) {
     b.name AS buyer_name FROM jsq_inquiries i JOIN jsq_listings l ON l.id = i.listing_id JOIN users b ON b.id = i.buyer_id
     WHERE i.seller_id = ? ORDER BY i.created_at DESC LIMIT 100`, [userId]);
   const vip = await one("SELECT * FROM jsq_vip_requests WHERE seller_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1", [userId]);
-  return { listings: listings.map(mapListing), inquiries, pendingVip: vip };
+  const creditEvents = await query('SELECT * FROM jsq_credit_events WHERE seller_id = ? ORDER BY created_at DESC LIMIT 100', [userId]);
+  return { listings: listings.map(mapListing), inquiries, pendingVip: vip, creditEvents };
 }
 
 export async function getOperatorQueues() {
@@ -89,7 +90,8 @@ export async function getOperatorQueues() {
     WHERE r.status = 'open' ORDER BY r.created_at DESC LIMIT 100`);
   const vipRequests = await query("SELECT * FROM jsq_vip_requests WHERE status = 'pending' ORDER BY created_at DESC LIMIT 100");
   const priceRules = await query('SELECT * FROM jsq_price_rules ORDER BY category ASC');
-  return { blocked: blocked.map(mapListing), active: active.map(mapListing), reports, vipRequests, priceRules };
+  const sellers = await query("SELECT u.id, u.name, u.city, u.phone, COUNT(l.id) AS listing_count FROM users u LEFT JOIN jsq_listings l ON l.seller_id = u.id WHERE COALESCE(u.is_operator,0) = 0 AND COALESCE(u.is_admin,0) = 0 AND COALESCE(u.is_super_admin,0) = 0 GROUP BY u.id ORDER BY listing_count DESC, u.created_at ASC LIMIT 100");
+  return { blocked: blocked.map(mapListing), active: active.map(mapListing), reports, vipRequests, priceRules, sellers };
 }
 
 export function listingStatusLabel(status) {

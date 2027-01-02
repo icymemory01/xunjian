@@ -99,6 +99,16 @@
 		</table>
 	</div>
 
+	<div class="section-title"><h2>卖家违规记录</h2></div>
+	<div class="form-card">
+		<form method="POST" action="?/addViolation" class="form-grid" style="grid-template-columns:1.4fr 1fr 90px auto;align-items:end">
+			<label class="form-field"><span>卖家</span><select name="sellerId" required><option value="">请选择卖家</option>{#each queues.sellers || [] as seller}<option value={seller.id}>{seller.name || seller.phone || seller.id}{seller.city ? ' · ' + seller.city : ''}</option>{/each}</select></label>
+			<label class="form-field"><span>违规原因</span><input name="reason" placeholder="例如：描述与实物不符" required /></label>
+			<label class="form-field"><span>扣分</span><input name="points" type="number" min="1" max="30" value="10" /></label>
+			<button class="btn btn-danger btn-sm" type="submit" style="height:38px">记录违规</button>
+		</form>
+	</div>
+
 	<div class="section-title"><h2>价格参考区间</h2><span class="tag">{queues.priceRules.length} 类</span></div>
 	<div class="table-card">
 		<table>

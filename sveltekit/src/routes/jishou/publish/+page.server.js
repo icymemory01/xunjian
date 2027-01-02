@@ -35,7 +35,9 @@ export const actions = {
     const now = new Date();
     const isVip = user.vipExpiresAt ? new Date(user.vipExpiresAt).getTime() > Date.now() : false;
     const expiresAt = new Date(now.getTime() + (isVip ? 90 : 30) * 86400000);
-    const status = priceCheck === 'abnormal' ? 'blocked' : 'active';
+    const needsPriceReason = priceCheck === 'low' && !get('priceReason');
+    const status = priceCheck === 'abnormal' || needsPriceReason ? 'blocked' : 'active';
+    const blockedReason = priceCheck === 'abnormal' ? '价格明显低于市场参考，待运营复核' : needsPriceReason ? '当前报价低于参考区间，请补充低价原因后申诉' : '';
     const images = [];
     for (const file of form.getAll('images')) {
       if (!file || typeof file === 'string' || !file.size) continue;
@@ -47,7 +49,7 @@ export const actions = {
       const [result] = await connection.query(`INSERT INTO jsq_listings
         (seller_id, zone, status, category, spec, diameter, length, material_grade, quantity, unit, price, city, location, scene_tags, storage_duration, rust_level, rust_description, shape_description, mixed_specs, is_new, has_warranty, has_id_mark, can_inspect, can_small_trial, price_reason, negotiable, pickup_required, contact_phone, contact_wechat, description, images, price_ref_low, price_ref_high, price_ref_mid, price_deviation, price_check, blocked_reason, appeal_text, appeal_result, views, created_at, updated_at, published_at, expires_at)
         VALUES (?, 'urgent', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
-        user.id, status, category, spec, get('diameter'), get('length'), get('materialGrade'), quantity, '吨', price, city, location, JSON.stringify(scenes), get('storageDuration'), get('rustLevel'), get('rustDescription'), get('shapeDescription'), 0, 0, get('hasWarranty') ? 1 : 0, get('hasIdMark') ? 1 : 0, get('canInspect') ? 1 : 0, get('canSmallTrial') ? 1 : 0, get('priceReason'), 1, 0, get('contactPhone') || user.phone || '', get('contactWechat'), description, JSON.stringify(images), rule.market_low, rule.market_high, mid, Math.round(((price - mid) / mid) * 10000) / 100, priceCheck, priceCheck === 'abnormal' ? '价格明显低于市场参考，待运营复核' : '', '', '', 0, mysqlDate(now), mysqlDate(now), mysqlDate(now), mysqlDate(expiresAt)
+        user.id, status, category, spec, get('diameter'), get('length'), get('materialGrade'), quantity, '吨', price, city, location, JSON.stringify(scenes), get('storageDuration'), get('rustLevel'), get('rustDescription'), get('shapeDescription'), 0, 0, get('hasWarranty') ? 1 : 0, get('hasIdMark') ? 1 : 0, get('canInspect') ? 1 : 0, get('canSmallTrial') ? 1 : 0, get('priceReason'), 1, 0, get('contactPhone') || user.phone || '', get('contactWechat'), description, JSON.stringify(images), rule.market_low, rule.market_high, mid, Math.round(((price - mid) / mid) * 10000) / 100, priceCheck, blockedReason, '', '', 0, mysqlDate(now), mysqlDate(now), mysqlDate(now), mysqlDate(expiresAt)
       ]);
       listingId = Number(result.insertId);
       await connection.query("INSERT INTO jsq_listing_events (listing_id, seller_id, type, detail, created_at) VALUES (?, ?, 'published', '卖家发布急售货源', ?)", [listingId, user.id, mysqlDate(now)]);

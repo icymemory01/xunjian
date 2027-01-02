@@ -145,6 +145,21 @@ export const actions = {
     return { message: 'VIP 申请已驳回。' };
   },
 
+  addViolation: async (ev) => {
+    const user = operator(ev);
+    if (!user) return fail(403, { error: '仅运营账号可以记录卖家违规。' });
+    const form = await ev.request.formData();
+    const sellerId = String(form.get('sellerId') || '');
+    const reason = String(form.get('reason') || '').trim().slice(0, 300);
+    const points = Math.max(1, Math.min(30, Number(form.get('points') || 10)));
+    if (reason.length < 2) return fail(400, { error: '请填写违规原因。' });
+    const seller = await one('SELECT * FROM users WHERE id = ?', [sellerId]);
+    if (!seller) return fail(404, { error: '卖家不存在。' });
+    if (Number(seller.is_operator) === 1 || Number(seller.is_admin) === 1 || Number(seller.is_super_admin) === 1) return fail(400, { error: '不能给运营账号记录卖家违规。' });
+    await query("INSERT INTO jsq_credit_events (seller_id, listing_id, type, points, detail, created_by, created_at) VALUES (?, NULL, 'violation', ?, ?, ?, ?)", [sellerId, points, reason, user.id, mysqlDate()]);
+    return { message: '已记录卖家违规（扣 ' + points + ' 分）。' };
+  },
+
   updatePriceRule: async (ev) => {
     const user = operator(ev);
     if (!user) return fail(403, { error: '仅运营账号可以更新行情规则。' });
