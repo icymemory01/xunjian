@@ -3,6 +3,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { one, query, mysqlDate, nowIso, transaction } from '#lib/server/db.js';
 import { getEnterpriseOverview, getState, updateStateItem } from '#lib/server/state.js';
 import XUNJIAN from '#lib/data.js';
+import { saveUpload } from '#lib/server/uploads.js';
 
 export async function load({ locals }) {
   const user = locals.auth?.user;
@@ -158,6 +159,12 @@ export const actions = {
     if (!Number.isFinite(leadDays) || leadDays < 0) return fail(400, { error: '请填写有效的预计交期。' });
     const state = await getState();
     if (state.suppliers.some((supplier) => supplier.name === name)) return fail(409, { error: '该企业已经提交过供应商入驻。' });
+    let imageUrl = '';
+    const imageFile = form.get('image');
+    if (imageFile && typeof imageFile !== 'string' && imageFile.size) {
+      try { imageUrl = (await saveUpload(imageFile)).url; }
+      catch (error) { return fail(400, { error: error?.message || '图片上传失败。' }); }
+    }
     const id = 'sup-' + crypto.randomBytes(8).toString('hex');
     const now = nowIso();
     const unit = XUNJIAN.catalog[category].unit;
@@ -169,7 +176,7 @@ export const actions = {
       offers: [{
         id: 'offer-' + crypto.randomBytes(8).toString('hex'), category, spec, listingType: 'normal', qualityGrade: 'B',
         cost: round(cost, 2), price: round(price, 2), capacity: round(capacity), leadDays: Math.round(leadDays),
-        note: note || '月供 ' + capacity + ' ' + unit, images: [], createdBy: user.id, createdByName: user.name,
+        note: note || '月供 ' + capacity + ' ' + unit, images: imageUrl ? [imageUrl] : [], createdBy: user.id, createdByName: user.name,
         reviewStatus: 'pending', reviewNote: '', reviewedAt: null, source: 'onboarding', createdAt: now, updatedAt: now
       }]
     };
@@ -210,11 +217,17 @@ export const actions = {
     if (!supplier) return fail(409, { error: '请先提交供应商入驻申请。' });
     const duplicate = (supplier.offers || []).some((offer) => offer && offer.reviewStatus !== 'rejected' && offer.category === category && String(offer.spec || '').trim().toLowerCase() === spec.trim().toLowerCase());
     if (duplicate) return fail(409, { error: '已存在相同品类和规格的有效货源挂单。' });
+    let imageUrl = '';
+    const imageFile = form.get('image');
+    if (imageFile && typeof imageFile !== 'string' && imageFile.size) {
+      try { imageUrl = (await saveUpload(imageFile)).url; }
+      catch (error) { return fail(400, { error: error?.message || '图片上传失败。' }); }
+    }
     const now = nowIso();
     const offer = {
       id: 'offer-' + crypto.randomBytes(8).toString('hex'), category, spec, listingType, qualityGrade,
       cost: round(cost, 2), price: round(price, 2), capacity: round(capacity), leadDays: Math.round(leadDays),
-      note: get('note') || '月供 ' + capacity + ' ' + XUNJIAN.catalog[category].unit, images: [],
+      note: get('note') || '月供 ' + capacity + ' ' + XUNJIAN.catalog[category].unit, images: imageUrl ? [imageUrl] : [],
       batchNo: get('batchNo'), warehouse: get('warehouse'), urgentReason: get('urgentReason'), productionDate: get('productionDate'),
       usageNote: get('usageNote'), testReport: get('testReport'), createdBy: user.id, createdByName: user.name,
       reviewStatus: 'pending', reviewNote: '', reviewedAt: null, source: 'listing', createdAt: now, updatedAt: now

@@ -1,7 +1,8 @@
-﻿import crypto from 'node:crypto';
+import crypto from 'node:crypto';
 import { fail, redirect } from '@sveltejs/kit';
 import { one, transaction } from '#lib/server/db.js';
 import XUNJIAN from '#lib/data.js';
+import { saveUpload } from '#lib/server/uploads.js';
 
 export async function load({ locals }) {
   const user = locals.auth?.user;
@@ -43,6 +44,13 @@ export const actions = {
     }
     if (!materials.length) return fail(400, { error: '至少填写一项材料需求。', values: Object.fromEntries(form) });
 
+    const bidFiles = [];
+    for (const file of form.getAll('bidFiles')) {
+      if (!file || typeof file === 'string' || !file.size) continue;
+      try { bidFiles.push(await saveUpload(file)); }
+      catch (error) { return fail(400, { error: error?.message || '标书文件上传失败。', values: Object.fromEntries(form) }); }
+    }
+
     const id = 'proj-' + crypto.randomBytes(8).toString('hex');
     materials.forEach((material, index) => { material.id = id + '-m' + (index + 1); });
     const now = new Date();
@@ -70,7 +78,7 @@ export const actions = {
       createdBy: user.id,
       createdByName: user.name,
       tags: [],
-      bidFiles: [],
+      bidFiles,
       materials
     };
 

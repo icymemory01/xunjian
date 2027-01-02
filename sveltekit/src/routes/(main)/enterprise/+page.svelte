@@ -115,7 +115,7 @@
 					</div>
 					{#if supplier.verified}
 						<h4 style="margin:12px 0 8px;color:var(--ink)">新增货源</h4>
-						<form method="POST" action="?/addOffer" class="form-grid">
+						<form method="POST" action="?/addOffer" enctype="multipart/form-data" class="form-grid">
 							<label class="form-field"><span>材料品类</span><select name="category" required><option value="">请选择</option>{#each Object.keys(XUNJIAN.catalog) as category}<option value={category}>{category}</option>{/each}</select></label>
 							<label class="form-field"><span>规格</span><input name="spec" placeholder="例如：HRB400E Φ20" required /></label>
 							<label class="form-field"><span>类型</span><select name="listingType"><option value="normal">常规</option><option value="urgent">急售</option></select></label>
@@ -125,6 +125,7 @@
 							<label class="form-field"><span>报价</span><input name="price" type="number" min="0.01" step="0.01" required /></label>
 							<label class="form-field"><span>交期（天）</span><input name="days" type="number" min="0" value="7" required /></label>
 							<label class="form-field span-2"><span>备注</span><input name="note" /></label>
+							<label class="form-field span-2"><span>实物图片</span><input name="image" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
 							<label class="form-field"><span>急售原因</span><input name="urgentReason" /></label>
 							<label class="form-field"><span>批次号</span><input name="batchNo" /></label>
 							<label class="form-field"><span>仓库</span><input name="warehouse" /></label>
@@ -140,7 +141,7 @@
 			<div class="form-card">
 				<h3 style="margin:0 0 8px;color:var(--ink)">供应商入驻</h3>
 				<p style="margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.8">提交企业供给能力、资质和首个主营货源。平台核验后进入匹配库与信用档案。</p>
-				<form method="POST" action="?/onboardSupplier" class="form-grid">
+				<form method="POST" action="?/onboardSupplier" enctype="multipart/form-data" class="form-grid">
 					<label class="form-field span-2"><span>供应商名称</span><input name="name" required /></label>
 					<label class="form-field span-2"><span>经营地址</span><input name="address" required /></label>
 					<label class="form-field"><span>城市</span><select name="city" required><option value="">请选择</option>{#each Object.keys(XUNJIAN.cities) as city}<option value={city}>{city}</option>{/each}</select></label>
@@ -155,6 +156,7 @@
 					<label class="form-field"><span>报价</span><input name="price" type="number" min="0.01" step="0.01" required /></label>
 					<label class="form-field"><span>交期（天）</span><input name="days" type="number" min="0" value="7" required /></label>
 					<label class="form-field span-2"><span>备注</span><input name="note" /></label>
+					<label class="form-field span-2"><span>实物图片</span><input name="image" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
 					<div class="form-actions" style="grid-column:1/-1;justify-content:flex-start"><button class="btn btn-primary btn-sm" type="submit">提交供应商入驻</button></div>
 				</form>
 			</div>

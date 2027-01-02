@@ -37,6 +37,10 @@ XUNJIAN_MAIN_SSO_PATH=/auth/sso-xunjian
 XUNJIAN_PROJECT_SMS_MODE=demo
 XUNJIAN_SMS_ROUND_INTERVAL_MINUTES=30
 XUNJIAN_PUBLIC_ORIGIN=https://xunjian.wwyl-room.cn
+XUNJIAN_AI_API_KEY=...
+XUNJIAN_AI_BASE_URL=https://api.deepseek.com/v1
+XUNJIAN_AI_MODEL=deepseek-chat
+XUNJIAN_UPLOADS_DIR=/opt/xunjian/server/uploads
 ```
 
 短信通道支持 `demo` 和 `webhook`；`webhook` 另需 `XUNJIAN_PROJECT_SMS_WEBHOOK_URL`、可选 `XUNJIAN_PROJECT_SMS_WEBHOOK_TOKEN`。
@@ -96,6 +100,8 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 - 企业后台：供应商入驻、供应商核验状态、新增货源挂单
 - 项目详情：匹配已核验货源、企业提交报价、项目方锁定供货
 - 项目短信：按供应商距离 / 完整供货能力生成多轮通知、发送、下一轮、停止、响应链接
+- 文件上传：标书 / 货源图片上传、登录后访问附件、旧上传目录兼容
+- AI 小寻：平台问答、招标文本解析、货源描述润色
 - 信用中心：提交信用线索 / 信用档案更新申请、查看我的提交
 - 急售首页、急售列表、急售详情、登录、发布急售
 - 急售详情：收藏、联系卖家、留言 / 采购意向、举报 / 标记存疑、我的留言
@@ -108,8 +114,8 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 以下旧功能仍在旧站（SQLite）中，迁移版尚未替代：
 
 - 企业注册（当前为个人注册后创建企业）、验证码登录、找回密码
-- 货源图片 / 标书文件上传、AI 助手、标书识别、公告抓取
-- 阿里云短信直连（当前支持 demo / webhook 通道）
+- 公告原文抓取与商会记录导入
+- 阿里云短信 / 阿里云 OTP 直连（当前短信支持 demo / webhook，OTP 为演示）
 - 急售货源编辑、卖家违规记录、信用事件申诉等剩余运营细节
 
 因此当前生产策略是：旧站继续对外提供服务；SvelteKit 版通过预览 Cookie 并行验证，暂不切换主域名。

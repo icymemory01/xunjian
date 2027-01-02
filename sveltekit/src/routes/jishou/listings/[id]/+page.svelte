@@ -23,6 +23,12 @@
 	{#if form?.message}<div class="flash success">{form.message}</div>{/if}
 	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
+	{#if listing.images?.length}
+		<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+			{#each listing.images as image}<a href={image} target="_blank" rel="noopener"><img src={image} alt={listing.category + ' ' + listing.spec} style="width:170px;height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--line)" /></a>{/each}
+		</div>
+	{/if}
+
 	<div class="tag-row">
 		<span class="tag orange">{listing.category}</span>
 		{#if listing.price_check === 'low'}<span class="tag red">低价</span>{/if}

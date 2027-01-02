@@ -105,6 +105,7 @@
 					<dt>发布</dt><dd>{fmtDate(project.publishedAt || project.createdAt)}</dd>
 					<dt>截止</dt><dd>{fmtDate(project.deadline)}</dd>
 					<dt>采购通道</dt><dd>{project.procurementType === 'urgent' ? '急售采购' : '普通采购'}</dd>
+					{#if project.bidFiles?.length}<dt>标书附件</dt><dd>{#each project.bidFiles as file}<a href={file.url} target="_blank" rel="noopener">{file.originalName || '附件'}</a><br />{/each}</dd>{/if}
 				</dl>
 			</div>
 

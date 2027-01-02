@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	/** @type {{ form?: any, data: any }} */
 	let { form, data } = $props();
 	const values = $derived(form?.values || {});
@@ -22,7 +22,7 @@
 
 	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
-	<form method="POST" class="form-card">
+	<form method="POST" enctype="multipart/form-data" class="form-card">
 		<div class="form-grid">
 			<label class="form-field"><span>品类</span><select name="category" required><option value="">请选择品类</option>{#each data.rules as rule}<option value={rule.category} selected={values.category === rule.category}>{rule.category}（市场参考 {rule.market_low}—{rule.market_high}）</option>{/each}</select></label>
 			<label class="form-field"><span>规格</span><input name="spec" value={values.spec || ''} placeholder="例如：HRB400 Φ20" required /></label>
@@ -42,6 +42,7 @@
 			<label class="form-field"><span>低价原因（低价时填写）</span><input name="priceReason" value={values.priceReason || ''} placeholder="例如：库存积压、项目取消" /></label>
 			<label class="form-field"><span>联系电话</span><input name="contactPhone" value={values.contactPhone || data.user.phone || ''} /></label>
 			<label class="form-field"><span>微信</span><input name="contactWechat" value={values.contactWechat || ''} /></label>
+			<label class="form-field span-2"><span>实物图片（JPG / PNG / WEBP，单个不超过 10MB）</span><input name="images" type="file" accept=".jpg,.jpeg,.png,.webp" multiple /></label>
 			<div class="form-field span-2">
 				<span>其他条件</span>
 				<div class="tag-row">

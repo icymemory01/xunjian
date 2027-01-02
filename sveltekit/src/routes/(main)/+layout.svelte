@@ -18,6 +18,7 @@
 		{ href: '/projects', label: '项目大厅', show: true },
 		{ href: '/supply', label: '货源大厅', show: true },
 		{ href: '/matching', label: '智能匹配', show: true },
+		{ href: '/ai', label: 'AI 小寻', show: true },
 		{ href: '/credit', label: '信用中心', show: true },
 		{ href: '/account', label: '个人中心', show: Boolean(user) },
 		{ href: '/enterprise', label: '企业', show: isEnterprise },

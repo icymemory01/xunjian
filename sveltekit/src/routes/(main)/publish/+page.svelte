@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	import XUNJIAN from '#lib/data.js';
 
 	/** @type {{ form?: any, data: any }} */
@@ -19,7 +19,7 @@
 
 	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
-	<form method="POST" class="form-card">
+	<form method="POST" enctype="multipart/form-data" class="form-card">
 		<div class="form-grid">
 			<label class="form-field span-2"><span>项目名称</span><input name="name" value={values.name || ''} placeholder="例如：杭州临平某产业园二期" required /></label>
 			<label class="form-field"><span>城市</span><select name="city" required><option value="">请选择城市</option>{#each Object.keys(XUNJIAN.cities) as city}<option value={city} selected={values.city === city}>{city}</option>{/each}</select></label>
@@ -30,6 +30,7 @@
 			<label class="form-field"><span>预算（万元）</span><input name="budgetWan" type="number" min="0.1" step="0.1" value={values.budgetWan || ''} required /></label>
 			<label class="form-field"><span>截止日期</span><input name="deadline" type="date" value={values.deadline || ''} required /></label>
 			<label class="form-field span-2"><span>项目说明</span><textarea name="description" rows="3" placeholder="项目位置、建设内容、供货要求等">{values.description || ''}</textarea></label>
+			<label class="form-field span-2"><span>标书 / 附件（PDF、DOC、DOCX、图片，单个不超过 10MB）</span><input name="bidFiles" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" /></label>
 		</div>
 
 		<div class="section-title"><h2>材料需求</h2><span class="tag">至少 1 项</span></div>
