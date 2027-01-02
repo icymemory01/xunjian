@@ -117,17 +117,23 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 - 阿里云短信 / 阿里云 OTP 直连（当前短信支持 demo / webhook，OTP 为演示）
 - 急售信用事件申诉等剩余运营细节
 
-因此当前生产策略是：旧站继续对外提供服务；SvelteKit 版通过预览 Cookie 并行验证，暂不切换主域名。
+## 生产切换与回滚
 
-## 生产预览
+主域名与急售域名已由 Nginx 直接代理到 `127.0.0.1:8790`，旧 SQLite 服务 `xunjian`、`xunjian-jishou` 已停止。
 
-服务：`xunjian-sveltekit.service`，监听 `127.0.0.1:8790`。
+切换时执行：
+- 冻结旧站写入并停止旧服务
+- SQLite 备份：`/opt/xunjian/backups/sqlite-cutover-20270102-110623.db`
+- MySQL 切换前备份：`/opt/xunjian/backups/mysql-pre-cutover-20270102-110623.sql`
+- 以 SQLite 备份重新全量迁移 MySQL
+- 更新 SSO 配置，主站与急售区恢复双向 SSO
+- Nginx 主站与急售配置切换，旧配置已备份
+- 切换后 MySQL 备份：`/opt/xunjian/backups/mysql-post-cutover-20270102-110707.sql`
 
-Nginx 已配置预览 Cookie：
+回滚方式：
+1. 恢复 Nginx 配置 `/opt/xunjian/backups/nginx-main-pre-cutover-20270102-110646.conf` 和 `/opt/xunjian-jishou/backups/nginx-jishou-pre-cutover-20270102-110646.conf`
+2. `nginx -t && systemctl reload nginx`
+3. `systemctl start xunjian xunjian-jishou`
+4. 恢复 MySQL 备份 `/opt/xunjian/backups/mysql-pre-cutover-20270102-110623.sql`（仅当需要回滚切换期间数据时）
 
-- 打开 `https://xunjian.wwyl-room.cn/__preview` 后访问主站预览
-- 打开 `https://xunjian-jishou.wwyl-room.cn/__preview` 后访问急售区预览
-- 访问 `/__preview-off` 清除当前域名的预览 Cookie
-- 不带 Cookie 时仍然访问旧站
-
-注意：预览版读写的是 MySQL，旧站读写的是 SQLite；预览期间两套数据会分叉。预览写入不会回写 SQLite，旧站写入也不会同步 MySQL。正式切换前需要冻结旧站写入并做一次最终增量迁移。
+切换后不再使用预览 Cookie。

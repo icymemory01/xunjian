@@ -2,7 +2,7 @@
 
 “寻建”是一个不做交易、只做精准对接的 B2B 演示网站：项目需求拆成材料清单和进度条，按供应规模、运距、报价、质量等级与资质匹配供应商，并把资质、履约与属地商会的荣誉评比、违规通报放进同一份信用档案。
 
-> **SvelteKit + MySQL 迁移预览**：仓库新增 `sveltekit/` 应用和生产 MySQL 数据库，数据已从 SQLite 迁移。当前旧站继续对外服务；访问 `https://xunjian.wwyl-room.cn/__preview` 或 `https://xunjian-jishou.wwyl-room.cn/__preview` 可预览迁移版，`/__preview-off` 可退出预览。迁移范围、未迁移功能和部署方式见 `sveltekit/README.md`。
+> **SvelteKit + MySQL 已切换**：主站与急售区现由 `sveltekit/` 应用和 MySQL 提供服务，旧 SQLite 站点已停止并保留为回滚备份。切换时已冻结旧站写入、备份 SQLite / MySQL、执行最终迁移并恢复双向 SSO。部署与回滚方式见 `sveltekit/README.md`。
 
 当前版本已采用与“寻建小寻”角色一致的深青灰 + 橙色品牌配色，并在早期站点基础上升级为：
 
