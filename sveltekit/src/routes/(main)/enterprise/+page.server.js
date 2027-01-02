@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { fail, redirect } from '@sveltejs/kit';
-import { one, query, mysqlDate, transaction } from '#lib/server/db.js';
-import { getEnterpriseOverview } from '#lib/server/state.js';
+import { one, query, mysqlDate, nowIso, transaction } from '#lib/server/db.js';
+import { getEnterpriseOverview, getState, updateStateItem } from '#lib/server/state.js';
+import XUNJIAN from '#lib/data.js';
 
 export async function load({ locals }) {
   const user = locals.auth?.user;
@@ -44,6 +45,15 @@ async function attachMember(connection, user, enterprise, now) {
 
 async function releaseMember(connection, user, now) {
   await connection.query("UPDATE users SET role = 'individual', company_name = COALESCE(name, company_name), enterprise_id = NULL, enterprise_role = NULL, membership_status = 'active', updated_at = ? WHERE id = ?", [now, user.id]);
+}
+
+function splitList(value) {
+  return String(value || '').split(/[,，、\n]/).map((item) => item.trim()).filter(Boolean);
+}
+
+function round(value, digits = 3) {
+  const factor = 10 ** digits;
+  return Math.round(Number(value) * factor) / factor;
 }
 
 export const actions = {
@@ -120,5 +130,96 @@ export const actions = {
       await connection.query("UPDATE users SET enterprise_role = 'primary', updated_at = ? WHERE id = ?", [now, target.id]);
     });
     return { message: '第一负责人已转交。' };
+  },
+
+  onboardSupplier: async (event) => {
+    const user = await requireLeader(event);
+    const form = await event.request.formData();
+    const get = (key) => String(form.get(key) || '').trim();
+    const name = get('name');
+    const address = get('address');
+    const city = get('city');
+    const district = get('district');
+    const licenseNo = get('licenseNo').toUpperCase();
+    const serviceAreas = splitList(get('serviceAreas'));
+    const qualifications = splitList(get('qualifications'));
+    const category = get('category');
+    const spec = get('spec');
+    const capacity = Number(get('capacity'));
+    const cost = Number(get('cost'));
+    const price = Number(get('price'));
+    const leadDays = Number(get('days'));
+    const note = get('note');
+    if (!name || !city || !category || !XUNJIAN.catalog[category] || !spec) return fail(400, { error: '请完整填写企业、城市、主营材料和规格。' });
+    if (address.length < 5 || address.length > 120) return fail(400, { error: '经营地址需为 5-120 个字符。' });
+    if (!/^[0-9A-Z]{8,30}$/.test(licenseNo)) return fail(400, { error: '请填写有效的营业执照号 / 统一社会信用代码。' });
+    if (!serviceAreas.length || serviceAreas.length > 12) return fail(400, { error: '请填写 1-12 个可服务区域。' });
+    if (!Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(cost) || cost <= 0 || !Number.isFinite(price) || price <= 0) return fail(400, { error: '请填写有效的可供数量、成本价和报价。' });
+    if (!Number.isFinite(leadDays) || leadDays < 0) return fail(400, { error: '请填写有效的预计交期。' });
+    const state = await getState();
+    if (state.suppliers.some((supplier) => supplier.name === name)) return fail(409, { error: '该企业已经提交过供应商入驻。' });
+    const id = 'sup-' + crypto.randomBytes(8).toString('hex');
+    const now = nowIso();
+    const unit = XUNJIAN.catalog[category].unit;
+    const quals = qualifications.length ? qualifications : ['营业执照'];
+    const supplier = {
+      id, companyId: id, name, short: name.slice(0, 1), city, district, address, licenseNo, serviceAreas,
+      verified: false, createdByUser: true, ownerId: user.workspaceId, createdBy: user.id, createdByName: user.name,
+      createdAt: now, qualifications: quals,
+      offers: [{
+        id: 'offer-' + crypto.randomBytes(8).toString('hex'), category, spec, listingType: 'normal', qualityGrade: 'B',
+        cost: round(cost, 2), price: round(price, 2), capacity: round(capacity), leadDays: Math.round(leadDays),
+        note: note || '月供 ' + capacity + ' ' + unit, images: [], createdBy: user.id, createdByName: user.name,
+        reviewStatus: 'pending', reviewNote: '', reviewedAt: null, source: 'onboarding', createdAt: now, updatedAt: now
+      }]
+    };
+    const company = {
+      id, name, short: name.slice(0, 1), type: '建材供应商', city, district, address, licenseNo, serviceAreas,
+      province: XUNJIAN.cities[city]?.province || '', verified: false, ownerId: user.workspaceId, createdBy: user.id,
+      createdByName: user.name, creditScore: 70, creditNo: 'XJ-CR-' + new Date().getFullYear() + '-' + String(state.companies.length + 1).padStart(3, '0'),
+      joinedAt: now.slice(0, 7), certificates: quals,
+      metrics: { qualification: 60, performance: 60, chamber: 60, completeness: 75 }, chamberRecords: []
+    };
+    await transaction(async (connection) => {
+      const [sMax] = await connection.query('SELECT COALESCE(MAX(position), -1) AS maxPosition FROM suppliers');
+      await connection.query('INSERT INTO suppliers (id, position, data) VALUES (?, ?, ?)', [id, Number(sMax[0].maxPosition) + 1, JSON.stringify(supplier)]);
+      const [cMax] = await connection.query('SELECT COALESCE(MAX(position), -1) AS maxPosition FROM companies');
+      await connection.query('INSERT INTO companies (id, position, data) VALUES (?, ?, ?)', [id, Number(cMax[0].maxPosition) + 1, JSON.stringify(company)]);
+    });
+    return { message: '供应商入驻申请已提交，等待平台核验。' };
+  },
+
+  addOffer: async (event) => {
+    const user = await requireLeader(event);
+    const form = await event.request.formData();
+    const get = (key) => String(form.get(key) || '').trim();
+    const category = get('category');
+    const spec = get('spec');
+    const listingType = get('listingType') || 'normal';
+    const qualityGrade = get('qualityGrade') || 'B';
+    const capacity = Number(get('capacity'));
+    const cost = Number(get('cost'));
+    const price = Number(get('price'));
+    const leadDays = Number(get('days'));
+    if (!XUNJIAN.catalog[category] || !spec) return fail(400, { error: '请选择材料品类并填写规格。' });
+    if (!Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(cost) || cost < 0 || !Number.isFinite(price) || price <= 0) return fail(400, { error: '请填写有效的可供数量、成本价和报价。' });
+    if (!Number.isFinite(leadDays) || leadDays < 0) return fail(400, { error: '请填写有效的预计交期。' });
+    if (listingType === 'urgent' && (!get('urgentReason') || !get('batchNo') || !get('warehouse') || !get('usageNote'))) return fail(400, { error: '急售货源需填写急售原因、批次、仓库和适用说明。' });
+    const state = await getState();
+    const supplier = state.suppliers.find((item) => item.ownerId === user.workspaceId);
+    if (!supplier) return fail(409, { error: '请先提交供应商入驻申请。' });
+    const duplicate = (supplier.offers || []).some((offer) => offer && offer.reviewStatus !== 'rejected' && offer.category === category && String(offer.spec || '').trim().toLowerCase() === spec.trim().toLowerCase());
+    if (duplicate) return fail(409, { error: '已存在相同品类和规格的有效货源挂单。' });
+    const now = nowIso();
+    const offer = {
+      id: 'offer-' + crypto.randomBytes(8).toString('hex'), category, spec, listingType, qualityGrade,
+      cost: round(cost, 2), price: round(price, 2), capacity: round(capacity), leadDays: Math.round(leadDays),
+      note: get('note') || '月供 ' + capacity + ' ' + XUNJIAN.catalog[category].unit, images: [],
+      batchNo: get('batchNo'), warehouse: get('warehouse'), urgentReason: get('urgentReason'), productionDate: get('productionDate'),
+      usageNote: get('usageNote'), testReport: get('testReport'), createdBy: user.id, createdByName: user.name,
+      reviewStatus: 'pending', reviewNote: '', reviewedAt: null, source: 'listing', createdAt: now, updatedAt: now
+    };
+    await updateStateItem('suppliers', supplier.id, (item) => ({ ...item, offers: [...(item.offers || []), offer] }));
+    return { message: '货源已提交人工核验。' };
   }
 };

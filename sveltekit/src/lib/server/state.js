@@ -109,7 +109,8 @@ export async function getEnterpriseOverview(enterpriseId) {
   const joinRequests = await query("SELECT * FROM enterprise_requests WHERE enterprise_id = ? AND kind = 'join' AND status = 'pending' ORDER BY created_at ASC", [enterpriseId]);
   const exitRequests = await query("SELECT * FROM enterprise_requests WHERE enterprise_id = ? AND kind = 'exit' AND status = 'pending' ORDER BY created_at ASC", [enterpriseId]);
   const invitations = await query("SELECT * FROM enterprise_requests WHERE enterprise_id = ? AND kind = 'invite' AND status = 'pending' ORDER BY created_at DESC", [enterpriseId]);
-  return { enterprise, members, joinRequests, exitRequests, invitations };
+  const supplierRows = await query("SELECT data FROM suppliers WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.ownerId')) = ? ORDER BY position ASC", [enterpriseId]);
+  return { enterprise, members, joinRequests, exitRequests, invitations, suppliers: supplierRows.map((row) => row.data) };
 }
 
 export async function getAdminDashboard() {

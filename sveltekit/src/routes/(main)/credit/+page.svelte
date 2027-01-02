@@ -1,8 +1,8 @@
-﻿<script>
+<script>
 	import { fmtDate } from '#lib/format.js';
 
-	/** @type {{ data: any }} */
-	let { data } = $props();
+	/** @type {{ data: any, form?: any }} */
+	let { data, form } = $props();
 </script>
 
 <svelte:head><title>信用中心 · 寻建</title></svelte:head>
@@ -22,6 +22,9 @@
 		<div class="stat-box"><span class="value">{data.blacklist.length}</span><span class="label">黑名单公示</span></div>
 		<div class="stat-box"><span class="value">A—C</span><span class="label">信用等级区间</span></div>
 	</div>
+
+	{#if form?.message}<div class="flash success">{form.message}</div>{/if}
+	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
 	<div class="section-title"><h2>企业信用档案</h2><span class="tag">{data.companies.length} 家</span></div>
 	<div class="card-grid">
@@ -91,4 +94,26 @@
 			</tbody>
 		</table>
 	</div>
+
+	<div class="section-title"><h2>提交信用线索 / 更新档案</h2></div>
+	{#if data.user}
+		<div class="form-card">
+			<form method="POST" action="?/submitCredit" class="form-grid">
+				<label class="form-field span-2"><span>企业</span><select name="companyId" required>{#each data.companies as company}<option value={company.id}>{company.name} · {company.city}</option>{/each}</select></label>
+				<label class="form-field"><span>线索用途</span><select name="kind"><option value="report">举报 / 风险线索</option><option value="update">更新信用档案</option></select></label>
+				<label class="form-field"><span>类型</span><select name="type"><option value="提供虚假资质">提供虚假资质</option><option value="供货违约">供货违约</option><option value="拖欠款项">拖欠款项</option><option value="质量问题">质量问题</option><option value="资质更新">资质更新</option><option value="荣誉补充">荣誉补充</option><option value="信息更正">信息更正</option><option value="其他">其他</option></select></label>
+				<label class="form-field span-2"><span>情况说明</span><textarea name="description" rows="3" placeholder="说明事件经过、时间、涉及材料和金额等" required></textarea></label>
+				<label class="form-field span-2"><span>证据或来源说明</span><input name="evidence" placeholder="公告链接、材料名称或可核验说明" /></label>
+				<label class="form-field"><span>联系人（可选）</span><input name="contact" value={data.user.name || ''} /></label>
+				<label class="form-field"><span>手机号（可选）</span><input name="phone" value={data.user.phone || ''} /></label>
+				<div class="form-actions" style="grid-column:1/-1;justify-content:flex-start"><button class="btn btn-primary btn-sm" type="submit">提交平台核验</button></div>
+			</form>
+		</div>
+		{#if data.mySubmissions?.length}
+			<div class="section-title"><h2>我的提交</h2><span class="tag">{data.mySubmissions.length} 条</span></div>
+			<div class="table-card"><table><thead><tr><th>企业</th><th>用途</th><th>类型</th><th>说明</th><th>状态</th><th>时间</th></tr></thead><tbody>{#each data.mySubmissions as item}<tr><td>{item.companyId}</td><td>{item.kind === 'update' ? '更新档案' : '风险线索'}</td><td>{item.type}</td><td>{item.description}</td><td><span class="tag {item.status === '已核验' ? 'green' : item.status === '已驳回' ? 'red' : 'orange'}">{item.status || '待核验'}</span></td><td>{fmtDate(item.createdAt)}</td></tr>{/each}</tbody></table></div>
+		{/if}
+	{:else}
+		<div class="notice">登录后可提交信用线索或信用档案更新申请。</div>
+	{/if}
 </div>

@@ -1,8 +1,8 @@
-﻿<script>
+<script>
 	import { fmtDate, fmtMoney, fmtQty, projectRemaining } from '#lib/format.js';
 
-	/** @type {{ data: any }} */
-	let { data } = $props();
+	/** @type {{ data: any, form?: any }} */
+	let { data, form } = $props();
 	const project = $derived(data.project);
 	const riskLabel = { low: '低安全', medium: '一般安全', high: '高安全' };
 </script>
@@ -21,6 +21,9 @@
 			{#if data.canManage}<button class="btn btn-outline btn-md" type="button" disabled title="短信通知功能即将接入">短信通知供应商</button>{/if}
 		</div>
 	</div>
+
+	{#if form?.message}<div class="flash success">{form.message}</div>{/if}
+	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
 	<div class="tag-row">
 		<span class="tag">{project.city} · {project.district}</span>
@@ -59,6 +62,30 @@
 								<div><strong>{offer.supplierName}</strong><small>{offer.spec} · 质量 {offer.qualityGrade} · {offer.listingType === 'urgent' ? '急售' : '常规'}</small></div>
 								<div style="text-align:right"><strong>{fmtMoney(offer.price, material.unit)}</strong><small>可供 {fmtQty(offer.capacity, material.unit)}</small></div>
 							</div>
+							{#if data.user?.role === 'enterprise'}
+								<form method="POST" action="?/quote" class="form-grid" style="grid-template-columns:repeat(4,1fr);margin:8px 0 14px">
+									<input type="hidden" name="materialId" value={material.id} />
+									<input type="hidden" name="supplierId" value={offer.supplierId} />
+									<input type="hidden" name="offerId" value={offer.id} />
+									<label class="form-field"><span>报价数量</span><input name="quantity" type="number" min="0.01" step="0.01" value={Math.max(0, (material.quantity || 0) - (material.locked || 0))} required /></label>
+									<label class="form-field"><span>报价单价</span><input name="price" type="number" min="0.01" step="0.01" value={offer.price} required /></label>
+									<label class="form-field"><span>交期（天）</span><input name="leadDays" type="number" min="0" step="1" value={offer.leadDays || 7} required /></label>
+									<label class="form-field"><span>备注</span><input name="note" placeholder="分批 / 含运费等" /></label>
+									<div class="form-actions" style="grid-column:1/-1;justify-content:flex-start"><button class="btn btn-outline btn-sm" type="submit">提交报价</button></div>
+								</form>
+							{/if}
+							{#if data.canManage}
+								<form method="POST" action="?/lockSupply" class="form-grid" style="grid-template-columns:repeat(4,1fr);margin:8px 0 14px">
+									<input type="hidden" name="materialId" value={material.id} />
+									<input type="hidden" name="supplierId" value={offer.supplierId} />
+									<input type="hidden" name="offerId" value={offer.id} />
+									<label class="form-field"><span>锁定数量</span><input name="quantity" type="number" min="0.01" step="0.01" value={Math.min(Math.max(0, (material.quantity || 0) - (material.locked || 0)), offer.capacity || 0)} required /></label>
+									<label class="form-field"><span>锁定单价</span><input name="price" type="number" min="0.01" step="0.01" value={offer.price} required /></label>
+									<label class="form-field"><span>交期（天）</span><input name="days" type="number" min="0" step="1" value={offer.leadDays || 7} required /></label>
+									<label class="form-field"><span>备注</span><input name="note" placeholder="进场安排" /></label>
+									<div class="form-actions" style="grid-column:1/-1;justify-content:flex-start"><button class="btn btn-primary btn-sm" type="submit">确认锁定供货</button></div>
+								</form>
+							{/if}
 						{:else}
 							<div class="empty" style="padding:14px">暂无匹配的已核验货源。</div>
 						{/each}
