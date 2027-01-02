@@ -6,3 +6,7 @@ build-site/
 qa/
 .deploy/
 node_modules/
+.migration/
+qa-svelte-edge/
+qa-svelte-shots/
+sveltekit-build.tar.gz
