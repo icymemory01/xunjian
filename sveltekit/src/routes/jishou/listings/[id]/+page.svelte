@@ -1,10 +1,11 @@
-﻿<script>
+<script>
 	import { fmtDate, fmtMoney, fmtQty } from '#lib/format.js';
 
-	/** @type {{ data: any }} */
-	let { data } = $props();
+	/** @type {{ data: any, form?: any }} */
+	let { data, form } = $props();
 	const prefix = $derived(data.jishouPrefix || '');
 	const listing = $derived(data.listing);
+	const isSeller = $derived(data.user?.id === listing.seller_id);
 </script>
 
 <svelte:head><title>{listing.category} · {listing.spec} · 寻建急售专区</title></svelte:head>
@@ -18,6 +19,9 @@
 		</div>
 		<a class="btn btn-ghost btn-md" href={prefix + '/listings'}>返回急售区</a>
 	</div>
+
+	{#if form?.message}<div class="flash success">{form.message}</div>{/if}
+	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
 	<div class="tag-row">
 		<span class="tag orange">{listing.category}</span>
@@ -85,10 +89,39 @@
 				</dl>
 				{#if data.user}
 					<div class="notice green" style="margin-top:12px">已登录，可直接联系卖家：{listing.contact_phone || listing.seller_phone || '请联系平台'}</div>
+					{#if !isSeller}
+						<div class="btn-row" style="margin-top:12px">
+							<form method="POST" action="?/contact"><button class="btn btn-primary btn-sm" type="submit">记录联系卖家</button></form>
+							<form method="POST" action="?/favorite"><button class="btn btn-outline btn-sm" type="submit">{data.favorite ? '取消收藏' : '收藏'}</button></form>
+						</div>
+						{#if data.contacted}<small style="color:var(--muted)">你已联系过该卖家。</small>{/if}
+					{/if}
 				{:else}
 					<div class="notice" style="margin-top:12px">登录后可查看联系方式并提交咨询。 <a href={prefix + '/auth'}>去登录 →</a></div>
 				{/if}
 			</div>
+
+			{#if data.user && !isSeller}
+				<div class="form-card" style="margin-bottom:14px">
+					<h3 style="margin:0 0 10px;color:var(--ink)">留言 / 意向</h3>
+					<form method="POST" action="?/inquiry" class="form-grid" style="grid-template-columns:1fr">
+						<label class="form-field"><span>类型</span><select name="kind"><option value="message">普通留言</option><option value="intent">采购意向</option></select></label>
+						<label class="form-field"><span>数量（吨，意向时填）</span><input name="intentQuantity" type="number" min="0" step="0.01" /></label>
+						<label class="form-field"><span>目标单价（元/吨，意向时填）</span><input name="intentPrice" type="number" min="0" step="0.01" /></label>
+						<label class="form-field"><span>内容</span><textarea name="message" rows="3" placeholder="说明采购数量、用途、看货时间等" required></textarea></label>
+						<div class="form-actions" style="justify-content:flex-start"><button class="btn btn-primary btn-sm" type="submit">发送给卖家</button></div>
+					</form>
+				</div>
+				<div class="form-card" style="margin-bottom:14px">
+					<h3 style="margin:0 0 10px;color:var(--ink)">举报 / 标记存疑</h3>
+					<form method="POST" action="?/report" class="form-grid" style="grid-template-columns:1fr">
+						<label class="form-field"><span>类型</span><select name="kind"><option value="report">举报</option><option value="doubt">标记信息存疑</option></select></label>
+						<label class="form-field"><span>原因</span><input name="reason" placeholder="例如：规格不符、图片存疑" /></label>
+						<label class="form-field"><span>补充说明</span><textarea name="detail" rows="2"></textarea></label>
+						<div class="form-actions" style="justify-content:flex-start"><button class="btn btn-outline btn-sm" type="submit">提交</button></div>
+					</form>
+				</div>
+			{/if}
 
 			<div class="form-card">
 				<h3 style="margin:0 0 10px;color:var(--ink)">下一步</h3>
@@ -100,4 +133,24 @@
 			</div>
 		</div>
 	</div>
+
+	{#if data.myInquiries?.length}
+		<div class="section-title"><h2>我的留言</h2><span class="tag">{data.myInquiries.length} 条</span></div>
+		<div class="table-card">
+			<table>
+				<thead><tr><th>类型</th><th>内容</th><th>卖家回复</th><th>状态</th><th>时间</th></tr></thead>
+				<tbody>
+					{#each data.myInquiries as item}
+						<tr>
+							<td>{item.kind === 'intent' ? '采购意向' : '留言'}</td>
+							<td>{item.message}{#if item.kind === 'intent'} <br /><small>意向 {item.intent_quantity ?? '—'} 吨，目标价 {item.intent_price ?? '—'} 元/吨</small>{/if}</td>
+							<td>{item.seller_reply || '卖家尚未回复'}</td>
+							<td>{item.status === 'replied' ? '已回复' : '待回复'}</td>
+							<td>{fmtDate(item.created_at)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
 </div>

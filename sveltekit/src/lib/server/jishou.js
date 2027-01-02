@@ -82,13 +82,14 @@ export async function getSellerOverview(userId) {
 
 export async function getOperatorQueues() {
   const blocked = await query(baseSelect() + " WHERE l.status IN ('blocked','appealing') ORDER BY l.updated_at DESC, l.created_at DESC");
+  const active = await query(baseSelect() + " WHERE l.status = 'active' ORDER BY l.updated_at DESC, l.created_at DESC LIMIT 100");
   const reports = await query(`SELECT r.*, l.category AS listing_category, l.spec AS listing_spec, l.city AS listing_city,
     l.seller_id AS listing_seller_id, b.name AS reporter_name
     FROM jsq_reports r JOIN jsq_listings l ON l.id = r.listing_id JOIN users b ON b.id = r.reporter_id
     WHERE r.status = 'open' ORDER BY r.created_at DESC LIMIT 100`);
   const vipRequests = await query("SELECT * FROM jsq_vip_requests WHERE status = 'pending' ORDER BY created_at DESC LIMIT 100");
   const priceRules = await query('SELECT * FROM jsq_price_rules ORDER BY category ASC');
-  return { blocked: blocked.map(mapListing), reports, vipRequests, priceRules };
+  return { blocked: blocked.map(mapListing), active: active.map(mapListing), reports, vipRequests, priceRules };
 }
 
 export function listingStatusLabel(status) {
