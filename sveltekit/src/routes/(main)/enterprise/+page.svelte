@@ -111,11 +111,11 @@
 					<p style="margin:0 0 8px;color:var(--muted);font-size:11px">{supplier.city} · {supplier.address} · 营业执照 {supplier.licenseNo}</p>
 					<div class="table-card" style="margin-bottom:12px">
 						<table>
-							<thead><tr><th>材料</th><th>规格</th><th>类型</th><th>价格</th><th>可供</th><th>交期</th><th>审核</th></tr></thead>
+							<thead><tr><th>材料</th><th>规格</th><th>类型</th><th>价格</th><th>可供</th><th>交期</th><th>审核</th><th>操作</th></tr></thead>
 							<tbody>
 								{#each supplier.offers || [] as offer}
-									<tr><td>{offer.category}</td><td>{offer.spec}</td><td>{offer.listingType === 'urgent' ? '急售' : '常规'}</td><td>{offer.price}</td><td>{offer.capacity}</td><td>{offer.leadDays} 天</td><td><span class="tag {offer.reviewStatus === 'approved' ? 'green' : offer.reviewStatus === 'rejected' ? 'red' : 'orange'}">{offer.reviewStatus === 'approved' ? '已通过' : offer.reviewStatus === 'rejected' ? '已驳回' : '待审核'}</span></td></tr>
-								{:else}<tr><td colspan="7">暂无货源。</td></tr>{/each}
+									<tr><td>{offer.category}</td><td>{offer.spec}</td><td>{offer.listingType === 'urgent' ? '急售' : '常规'}</td><td>{offer.price}</td><td>{offer.capacity}</td><td>{offer.leadDays} 天</td><td><span class="tag {offer.reviewStatus === 'approved' ? 'green' : offer.reviewStatus === 'rejected' ? 'red' : 'orange'}">{offer.reviewStatus === 'approved' ? '已通过' : offer.reviewStatus === 'rejected' ? '已驳回' : '待审核'}</span></td><td><div class="btn-row"><a href={'/enterprise/offers/' + offer.id + '/edit'}>编辑</a><form method="POST" action="?/deleteOffer"><input type="hidden" name="supplierId" value={supplier.id} /><input type="hidden" name="offerId" value={offer.id} /><button class="btn btn-danger btn-sm" type="submit">删除</button></form></div></td></tr>
+								{:else}<tr><td colspan="8">暂无货源。</td></tr>{/each}
 							</tbody>
 						</table>
 					</div>

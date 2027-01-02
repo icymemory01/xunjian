@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { getState } from '#lib/server/state.js';
 import { transaction, nowIso } from '#lib/server/db.js';
 
@@ -103,6 +103,23 @@ export const actions = {
       });
     }
     return { message: existing ? '报价已更新。' : '报价已提交，项目方可在项目详情中查看。' };
+  },
+
+  deleteProject: async ({ locals, params }) => {
+    const user = locals.auth?.user;
+    if (!user) return fail(401, { error: '请先登录。' });
+    const state = await getState();
+    const project = state.projects.find((p) => p.id === params.id);
+    if (!project) return fail(404, { error: '项目不存在。' });
+    const canManage = Boolean(user.isAdmin || (user.workspaceId && project.ownerId === user.workspaceId));
+    if (!canManage) return fail(403, { error: '只有项目发布方或平台管理员可以移除项目。' });
+    if (!user.isAdmin && (project.verified || !project.createdByUser)) return fail(409, { error: '账号只能移除自己提交的待核验项目。' });
+    await transaction(async (connection) => {
+      await connection.query('DELETE FROM projects WHERE id = ?', [project.id]);
+      await connection.query("DELETE FROM deals WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.projectId')) = ?", [project.id]);
+      await connection.query("DELETE FROM quotes WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.projectId')) = ?", [project.id]);
+    });
+    throw redirect(303, '/projects');
   },
 
   lockSupply: async ({ request, locals, params }) => {

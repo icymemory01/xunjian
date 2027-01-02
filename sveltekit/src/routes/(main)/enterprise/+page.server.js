@@ -236,6 +236,19 @@ export const actions = {
     return { message: '货源已提交人工核验。' };
   },
 
+  deleteOffer: async (event) => {
+    const user = await requireLeader(event);
+    const form = await event.request.formData();
+    const supplierId = String(form.get('supplierId') || '');
+    const offerId = String(form.get('offerId') || '');
+    const state = await getState();
+    const supplier = state.suppliers.find((item) => item.id === supplierId && item.ownerId === user.workspaceId);
+    if (!supplier) return fail(404, { error: '供应商不存在。' });
+    if (!(supplier.offers || []).some((offer) => offer.id === offerId)) return fail(404, { error: '货源不存在。' });
+    await updateStateItem('suppliers', supplier.id, (item) => ({ ...item, offers: (item.offers || []).filter((offer) => offer.id !== offerId) }));
+    return { message: '货源挂单已删除。' };
+  },
+
   approveMember: async (event) => {
     const user = await requireLeader(event);
     const form = await event.request.formData();

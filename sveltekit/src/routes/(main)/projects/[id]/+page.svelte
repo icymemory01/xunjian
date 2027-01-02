@@ -4,6 +4,7 @@
 	/** @type {{ data: any, form?: any }} */
 	let { data, form } = $props();
 	const project = $derived(data.project);
+	const canDelete = $derived(Boolean(data.user && (data.user.isAdmin || (data.user.workspaceId && project.ownerId === data.user.workspaceId && !project.verified && project.createdByUser))));
 	const riskLabel = { low: '低安全', medium: '一般安全', high: '高安全' };
 </script>
 
@@ -18,6 +19,7 @@
 		</div>
 		<div class="btn-row">
 			<a class="btn btn-ghost btn-md" href="/projects">返回项目大厅</a>
+			{#if canDelete}<form method="POST" action="?/deleteProject"><button class="btn btn-danger btn-md" type="submit">移除项目</button></form>{/if}
 		</div>
 	</div>
 
