@@ -103,6 +103,7 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 - 文件上传：标书 / 货源图片上传、登录后访问附件、旧上传目录兼容
 - AI 小寻：平台问答、招标文本解析、货源描述润色
 - 信用中心：提交信用线索 / 信用档案更新申请、查看我的提交
+- 管理员商会公告导入：公开 HTML 抓取、标题 / 来源 / 日期 / 摘要解析、写入企业信用档案
 - 急售首页、急售列表、急售详情、登录、发布急售
 - 急售详情：收藏、联系卖家、留言 / 采购意向、举报 / 标记存疑、我的留言
 - 急售卖家中心：咨询回复、下架、申诉、重新上架 / 续期、VIP 申请
@@ -113,7 +114,6 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 
 以下旧功能仍在旧站（SQLite）中，迁移版尚未替代：
 
-- 公告原文抓取与商会记录导入
 - 阿里云短信 / 阿里云 OTP 直连（当前短信支持 demo / webhook，OTP 为演示）
 - 急售货源编辑、卖家违规记录、信用事件申诉等剩余运营细节
 

@@ -15,6 +15,7 @@
 			<h1>平台工作台</h1>
 			<p>项目核验、企业审核、货源审核、信用线索和急售运营队列。</p>
 		</div>
+		<a class="btn btn-outline btn-md" href="/workbench/chamber">商会公告导入</a>
 	</div>
 
 	{#if form?.message}<div class="flash success">{form.message}</div>{/if}
