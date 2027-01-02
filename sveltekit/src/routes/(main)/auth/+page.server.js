@@ -1,10 +1,10 @@
-﻿import { fail, redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { one } from '#lib/server/db.js';
 import { verifyPassword, createSession, parseIdentifier } from '#lib/server/auth.js';
 
-export async function load({ locals }) {
+export async function load({ locals, url }) {
   if (locals.auth) throw redirect(303, '/');
-  return {};
+  return { resetDone: url.searchParams.get('reset') === '1' };
 }
 
 export const actions = {

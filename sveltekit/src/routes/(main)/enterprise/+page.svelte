@@ -28,6 +28,8 @@
 		<div class="empty">当前账号没有企业身份。请先在个人中心创建企业或申请加入企业。</div>
 	{:else if enterprise?.status !== 'active'}
 		<div class="notice">企业当前状态：{enterprise?.status}。企业未生效前，工作区功能关闭；请等待平台审核 / 评级。</div>
+	{:else if user.membershipStatus !== 'active'}
+		<div class="notice">你的企业成员资格当前为：{user.membershipStatus === 'pending' ? '待企业负责人审批' : user.membershipStatus === 'rejected' ? '已被驳回' : user.membershipStatus}。审批通过后才能使用企业工作区。</div>
 	{:else}
 		<div class="stat-grid">
 			<div class="stat-box"><span class="value">{overview.members.length}</span><span class="label">企业负责人</span></div>
@@ -53,8 +55,12 @@
 				<h2 style="margin:0 0 10px;font-family:'Microsoft YaHei',sans-serif;font-size:18px">负责人</h2>
 				{#each overview.members as member}
 					<div class="material-item" style="margin-bottom:8px">
-						<div><strong>{member.name || member.contact}</strong><small>{member.phone || member.account || ''} · {member.enterprise_role === 'primary' ? '第一负责人' : '企业负责人'}</small></div>
-						<span class="tag {member.enterprise_role === 'primary' ? 'orange' : 'gray'}">{member.enterprise_role === 'primary' ? '第一负责人' : '负责人'}</span>
+						<div><strong>{member.name || member.contact}</strong><small>{member.phone || member.account || ''} · {member.enterprise_role === 'primary' ? '第一负责人' : '企业负责人'} · {member.membership_status === 'pending' ? '待审批' : member.membership_status === 'rejected' ? '已驳回' : '已生效'}</small></div>
+						{#if member.membership_status === 'pending' && member.enterprise_role !== 'primary'}
+							<div class="btn-row"><form method="POST" action="?/approveMember"><input type="hidden" name="id" value={member.id} /><button class="btn btn-primary btn-sm" type="submit">通过</button></form><form method="POST" action="?/rejectMember"><input type="hidden" name="id" value={member.id} /><button class="btn btn-danger btn-sm" type="submit">驳回</button></form></div>
+						{:else}
+							<span class="tag {member.membership_status === 'pending' ? 'orange' : member.enterprise_role === 'primary' ? 'orange' : 'gray'}">{member.enterprise_role === 'primary' ? '第一负责人' : member.membership_status === 'pending' ? '待审批' : member.membership_status === 'rejected' ? '已驳回' : '负责人'}</span>
+						{/if}
 					</div>
 				{/each}
 				{#if user.enterpriseRole === 'primary' && overview.members.length > 1}

@@ -234,5 +234,31 @@ export const actions = {
     };
     await updateStateItem('suppliers', supplier.id, (item) => ({ ...item, offers: [...(item.offers || []), offer] }));
     return { message: '货源已提交人工核验。' };
+  },
+
+  approveMember: async (event) => {
+    const user = await requireLeader(event);
+    const form = await event.request.formData();
+    const id = String(form.get('id') || '');
+    const target = await one("SELECT * FROM users WHERE id = ? AND enterprise_id = ? AND role = 'enterprise'", [id, user.enterpriseId]);
+    if (!target) return fail(404, { error: '企业成员申请不存在。' });
+    if (target.enterprise_role === 'primary') return fail(409, { error: '第一负责人不能在这里处理。' });
+    if (target.membership_status !== 'pending') return fail(409, { error: '该成员申请已经处理。' });
+    const now = mysqlDate();
+    await query("UPDATE users SET membership_status = 'active', reviewed_at = ?, reviewed_by = ?, updated_at = ? WHERE id = ?", [now, user.id, now, id]);
+    return { message: '成员已通过审批。' };
+  },
+
+  rejectMember: async (event) => {
+    const user = await requireLeader(event);
+    const form = await event.request.formData();
+    const id = String(form.get('id') || '');
+    const target = await one("SELECT * FROM users WHERE id = ? AND enterprise_id = ? AND role = 'enterprise'", [id, user.enterpriseId]);
+    if (!target) return fail(404, { error: '企业成员申请不存在。' });
+    if (target.enterprise_role === 'primary') return fail(409, { error: '第一负责人不能在这里处理。' });
+    if (target.membership_status !== 'pending') return fail(409, { error: '该成员申请已经处理。' });
+    const now = mysqlDate();
+    await query("UPDATE users SET membership_status = 'rejected', reviewed_at = ?, reviewed_by = ?, updated_at = ? WHERE id = ?", [now, user.id, now, id]);
+    return { message: '成员申请已驳回。' };
   }
 };
