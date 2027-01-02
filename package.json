@@ -1,0 +1,18 @@
+{
+  "name": "xunjian-jishou",
+  "version": "0.2.0",
+  "private": true,
+  "description": "寻建 · 钢材急售专区（只做急售；常规货源在 xunjian）",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js",
+    "test": "node server/tests/smoke.mjs",
+    "test:shared": "node server/tests/shared-db.mjs",
+    "seed": "node server/seed.js",
+    "reset-db": "node server/scripts/reset-db.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
