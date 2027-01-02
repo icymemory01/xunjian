@@ -1,5 +1,5 @@
-﻿const JISHOU_HOSTS = new Set(['xunjian-jishou.wwyl-room.cn']);
-const STATIC_PREFIXES = ['/_app/', '/_sveltekit/', '/@fs/', '/@id/', '/node_modules/', '/favicon.ico', '/favicon.png', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/.well-known/'];
+const JISHOU_HOSTS = new Set(['xunjian-jishou.wwyl-room.cn']);
+const STATIC_PREFIXES = ['/_app/', '/_sveltekit/', '/@fs/', '/@id/', '/node_modules/', '/assets/', '/uploads/', '/api/', '/favicon.ico', '/favicon.png', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/.well-known/'];
 
 /** @param {{ url: URL, fetch: typeof fetch }} event */
 export function reroute({ url }) {
