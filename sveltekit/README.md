@@ -34,7 +34,12 @@ XUNJIAN_JISHOU_ORIGIN=https://xunjian-jishou.wwyl-room.cn
 XUNJIAN_JISHOU_SSO_PATH=/auth/sso
 XUNJIAN_MAIN_ORIGIN=https://xunjian.wwyl-room.cn
 XUNJIAN_MAIN_SSO_PATH=/auth/sso-xunjian
+XUNJIAN_PROJECT_SMS_MODE=demo
+XUNJIAN_SMS_ROUND_INTERVAL_MINUTES=30
+XUNJIAN_PUBLIC_ORIGIN=https://xunjian.wwyl-room.cn
 ```
+
+短信通道支持 `demo` 和 `webhook`；`webhook` 另需 `XUNJIAN_PROJECT_SMS_WEBHOOK_URL`、可选 `XUNJIAN_PROJECT_SMS_WEBHOOK_TOKEN`。
 
 生产 env 在服务器 `/opt/xunjian-sveltekit/.env`，由 systemd `EnvironmentFile` 加载。当前预览阶段为了留在预览链路，`XUNJIAN_JISHOU_ORIGIN` 临时指向主域、`XUNJIAN_JISHOU_SSO_PATH=/jishou/auth/sso`；正式切换急售域名后改回上例。
 
@@ -90,6 +95,7 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 - 企业后台：审批加入 / 退出、发送邀请、转交第一负责人
 - 企业后台：供应商入驻、供应商核验状态、新增货源挂单
 - 项目详情：匹配已核验货源、企业提交报价、项目方锁定供货
+- 项目短信：按供应商距离 / 完整供货能力生成多轮通知、发送、下一轮、停止、响应链接
 - 信用中心：提交信用线索 / 信用档案更新申请、查看我的提交
 - 急售首页、急售列表、急售详情、登录、发布急售
 - 急售详情：收藏、联系卖家、留言 / 采购意向、举报 / 标记存疑、我的留言
@@ -103,7 +109,7 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 
 - 企业注册（当前为个人注册后创建企业）、验证码登录、找回密码
 - 货源图片 / 标书文件上传、AI 助手、标书识别、公告抓取
-- 短信分轮通知
+- 阿里云短信直连（当前支持 demo / webhook 通道）
 - 急售货源编辑、卖家违规记录、信用事件申诉等剩余运营细节
 
 因此当前生产策略是：旧站继续对外提供服务；SvelteKit 版通过预览 Cookie 并行验证，暂不切换主域名。

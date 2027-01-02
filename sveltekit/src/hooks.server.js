@@ -1,4 +1,7 @@
-﻿import { getAuth, getJsqAuth } from '#lib/server/auth.js';
+import { getAuth, getJsqAuth } from '#lib/server/auth.js';
+import { startSmsScheduler } from '#lib/server/sms.js';
+
+startSmsScheduler();
 
 const JISHOU_HOSTS = new Set(['xunjian-jishou.wwyl-room.cn']);
 

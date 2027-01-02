@@ -18,7 +18,6 @@
 		</div>
 		<div class="btn-row">
 			<a class="btn btn-ghost btn-md" href="/projects">返回项目大厅</a>
-			{#if data.canManage}<button class="btn btn-outline btn-md" type="button" disabled title="短信通知功能即将接入">短信通知供应商</button>{/if}
 		</div>
 	</div>
 
@@ -56,6 +55,7 @@
 						<span>已锁定 <strong>{fmtQty(material.locked || 0, material.unit)}</strong></span>
 						<span>目标单价 <strong>{fmtMoney(material.targetPrice, material.unit)}</strong></span>
 					</div>
+					{#if data.canManage}<div class="btn-row" style="margin-top:8px"><a class="btn btn-outline btn-sm" href={'/projects/' + project.id + '/sms/' + material.id}>短信通知供应商</a></div>{/if}
 					<div class="material-list" style="margin-top:12px">
 						{#each data.matched[material.id] || [] as offer}
 							<div class="material-item">
