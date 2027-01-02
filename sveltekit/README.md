@@ -29,9 +29,14 @@ MYSQL_PASSWORD=...
 MYSQL_DATABASE=xunjian
 MYSQL_POOL_SIZE=10
 XUNJIAN_OPERATOR_IDENTIFIERS=手机号或邮箱
+XUNJIAN_SSO_SECRET=至少32位共享密钥
+XUNJIAN_JISHOU_ORIGIN=https://xunjian-jishou.wwyl-room.cn
+XUNJIAN_JISHOU_SSO_PATH=/auth/sso
+XUNJIAN_MAIN_ORIGIN=https://xunjian.wwyl-room.cn
+XUNJIAN_MAIN_SSO_PATH=/auth/sso-xunjian
 ```
 
-生产 env 在服务器 `/opt/xunjian-sveltekit/.env`，由 systemd `EnvironmentFile` 加载。
+生产 env 在服务器 `/opt/xunjian-sveltekit/.env`，由 systemd `EnvironmentFile` 加载。当前预览阶段为了留在预览链路，`XUNJIAN_JISHOU_ORIGIN` 临时指向主域、`XUNJIAN_JISHOU_SSO_PATH=/jishou/auth/sso`；正式切换急售域名后改回上例。
 
 ## 开发
 
@@ -76,23 +81,26 @@ SQLITE_PATH=... MYSQL_DATABASE=xunjian pnpm exec node scripts/migrate-sqlite-to-
 ## 当前已迁移范围
 
 - 主站首页、项目大厅、项目详情、货源大厅、信用中心、智能匹配
-- 主站密码登录、退出、个人中心、企业后台只读
+- 主站密码登录、退出、个人中心
 - 主站发布项目（进入待核验）
-- 管理员工作台只读队列
+- 个人注册（演示验证码，可直接显示）
+- 管理员申请提交与总管理审批
+- 企业创建、加入申请、邀请、退出申请、第一负责人转交
+- 管理员工作台：项目 / 供应商 / 货源 / 信用线索 / 企业 / 管理员申请审批操作
+- 企业后台：审批加入 / 退出、发送邀请、转交第一负责人
 - 急售首页、急售列表、急售详情、登录、发布急售
+- 主站与急售区双向 SSO（主站“急售”入口、急售区“常规货源”入口）
 - 急售卖家中心只读、运营审核只读
 
 ## 尚未迁移的旧功能
 
 以下旧功能仍在旧站（SQLite）中，迁移版尚未替代：
 
-- 个人 / 企业注册、验证码登录、找回密码
-- 企业创建 / 加入 / 邀请 / 退出、管理员审批与管理员申请
-- 项目审核、供应商 / 货源 / 信用线索审批的操作按钮
+- 企业注册（当前为个人注册后创建企业）、验证码登录、找回密码
 - 供应商创建与货源挂单
 - 报价、锁定供货、信用线索提交
 - 短信分轮通知、AI 助手、标书识别、文件上传、公告抓取
-- 主站与急售区的完整双向 SSO
+- 急售区咨询、联系、收藏、举报、VIP 申请、运营审批操作
 
 因此当前生产策略是：旧站继续对外提供服务；SvelteKit 版通过预览 Cookie 并行验证，暂不切换主域名。
 

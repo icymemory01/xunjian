@@ -247,3 +247,58 @@ export function safeEqualStrings(a, b) {
   const right = crypto.createHash('sha256').update(String(b)).digest();
   return crypto.timingSafeEqual(left, right);
 }
+
+export function signSsoToken(payload, secret) {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = crypto.createHmac('sha256', String(secret)).update(body).digest('base64url');
+  return body + '.' + signature;
+}
+
+export function verifySsoToken(token, secret, expectedAudience) {
+  if (!secret || String(secret).length < 32) return { ok: false, status: 503, message: '登录联动尚未配置共享密钥' };
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, status: 400, message: '登录凭证无效' };
+  const expected = crypto.createHmac('sha256', String(secret)).update(parts[0]).digest('base64url');
+  const left = Buffer.from(parts[1]);
+  const right = Buffer.from(expected);
+  if (left.length !== right.length || !crypto.timingSafeEqual(left, right)) return { ok: false, status: 401, message: '登录凭证签名无效' };
+  let payload;
+  try { payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch { return { ok: false, status: 400, message: '登录凭证内容无效' }; }
+  if (!payload || payload.aud !== expectedAudience) return { ok: false, status: 401, message: '登录凭证来源无效' };
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(payload.exp) || payload.exp <= now) return { ok: false, status: 401, message: '登录凭证已过期' };
+  if (!payload.iat || payload.iat > now + 60) return { ok: false, status: 401, message: '登录凭证时间无效' };
+  if (!payload.jti) return { ok: false, status: 400, message: '登录凭证缺少唯一标识' };
+  return { ok: true, payload };
+}
+
+export async function consumeSsoToken(table, jti) {
+  const allowed = table === 'sso_tokens' || table === 'jsq_sso_tokens';
+  if (!allowed) throw new Error('Invalid SSO token table');
+  const now = Date.now();
+  await query('DELETE FROM `' + table + '` WHERE used_at < ?', [now - 24 * 3600 * 1000]);
+  try {
+    await query('INSERT INTO `' + table + '` (jti, used_at) VALUES (?, ?)', [String(jti), now]);
+    return { ok: true };
+  } catch (error) {
+    if (String(error?.code) === 'ER_DUP_ENTRY' || /duplicate/i.test(String(error?.message))) return { ok: false };
+    throw error;
+  }
+}
+
+export async function findUserForSso(payload) {
+  if (payload.sub) {
+    const byId = await one('SELECT * FROM users WHERE id = ?', [String(payload.sub)]);
+    if (byId) return byId;
+  }
+  if (payload.phone) {
+    const byPhone = await one('SELECT * FROM users WHERE phone = ? OR account = ? LIMIT 1', [String(payload.phone), String(payload.phone)]);
+    if (byPhone) return byPhone;
+  }
+  if (payload.email) {
+    const email = String(payload.email).toLowerCase();
+    const byEmail = await one('SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(account) = ? LIMIT 1', [email, email]);
+    if (byEmail) return byEmail;
+  }
+  return null;
+}

@@ -1,4 +1,4 @@
-﻿import { query, one } from './db.js';
+import { query, one } from './db.js';
 
 const TABLES = [
   ['projects', 'projects'],
@@ -26,6 +26,22 @@ export async function getMeta(key) {
 
 export async function setMeta(key, value) {
   await query('INSERT INTO `meta` (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)', [key, String(value)]);
+}
+
+export async function updateStateItem(table, id, updater) {
+  const row = await one('SELECT data FROM `' + table + '` WHERE id = ?', [String(id)]);
+  if (!row) return null;
+  const next = updater(row.data);
+  await query('UPDATE `' + table + '` SET data = ? WHERE id = ?', [JSON.stringify(next), String(id)]);
+  return next;
+}
+
+export async function deleteStateItem(table, id) {
+  await query('DELETE FROM `' + table + '` WHERE id = ?', [String(id)]);
+}
+
+export async function bumpDataVersion() {
+  await query("INSERT INTO `meta` (`key`, `value`) VALUES ('data_version', '1') ON DUPLICATE KEY UPDATE `value` = CAST(`value` AS UNSIGNED) + 1");
 }
 
 export async function getDataVersion() {

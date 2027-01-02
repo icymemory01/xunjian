@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	import '#lib/styles/jishou.css';
 	import '#lib/styles/app.css';
 	import { page } from '$app/state';
@@ -17,6 +17,7 @@
 		{ href: prefix + '/publish', label: '发布货源' },
 		{ href: prefix + '/seller', label: '卖家中心' },
 		{ href: prefix + '/help', label: '帮助与规则' },
+		{ href: user ? prefix + '/auth/sso-xunjian' : 'https://xunjian.wwyl-room.cn/', label: '常规货源' },
 		...(isOperator ? [{ href: prefix + '/operator', label: '运营审核' }] : [])
 	]);
 

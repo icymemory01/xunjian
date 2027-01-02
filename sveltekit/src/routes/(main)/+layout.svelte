@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	import '#lib/styles/base.css';
 	import '#lib/styles/main.css';
 	import '#lib/styles/app.css';
@@ -10,10 +10,11 @@
 	const user = $derived(data.auth?.user || null);
 	const isAdmin = $derived(Boolean(user?.isAdmin));
 	const isEnterprise = $derived(user?.role === 'enterprise');
+	const urgentHref = $derived(user ? '/auth/sso-jishou' : 'https://xunjian-jishou.wwyl-room.cn/');
 
 	const navItems = $derived([
 		{ href: '/', label: '首页', show: true },
-		{ href: 'https://xunjian-jishou.wwyl-room.cn/', label: '急售', show: true, external: true },
+		{ href: urgentHref, label: '急售', show: true, external: !user },
 		{ href: '/projects', label: '项目大厅', show: true },
 		{ href: '/supply', label: '货源大厅', show: true },
 		{ href: '/matching', label: '智能匹配', show: true },

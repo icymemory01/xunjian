@@ -1,8 +1,8 @@
-﻿<script>
+<script>
 	import { fmtDate } from '#lib/format.js';
 
-	/** @type {{ data: any }} */
-	let { data } = $props();
+	/** @type {{ data: any, form?: any }} */
+	let { data, form } = $props();
 	const user = $derived(data.user);
 	const overview = $derived(data.overview);
 	const enterprise = $derived(overview?.enterprise || user.enterprise);
@@ -19,6 +19,9 @@
 		</div>
 		{#if user.role === 'enterprise' && enterprise?.status === 'active'}<span class="tag green">企业已生效</span>{/if}
 	</div>
+
+	{#if form?.message}<div class="flash success">{form.message}</div>{/if}
+	{#if form?.error}<div class="flash error">{form.error}</div>{/if}
 
 	{#if !overview}
 		<div class="empty">当前账号没有企业身份。请先在个人中心创建企业或申请加入企业。</div>
@@ -53,6 +56,12 @@
 						<span class="tag {member.enterprise_role === 'primary' ? 'orange' : 'gray'}">{member.enterprise_role === 'primary' ? '第一负责人' : '负责人'}</span>
 					</div>
 				{/each}
+				{#if user.enterpriseRole === 'primary' && overview.members.length > 1}
+					<form method="POST" action="?/transferPrimary" class="form-grid" style="margin-top:12px;grid-template-columns:1fr 1fr;align-items:end">
+						<label class="form-field"><span>转交第一负责人</span><select name="userId">{#each overview.members.filter((m) => m.id !== user.id) as member}<option value={member.id}>{member.name || member.contact}</option>{/each}</select></label>
+						<button class="btn btn-outline btn-sm" type="submit" style="height:38px">转交</button>
+					</form>
+				{/if}
 			</div>
 		</div>
 
@@ -61,15 +70,26 @@
 			<div class="form-card">
 				<h3 style="margin:0 0 8px;color:var(--ink)">加入申请</h3>
 				{#each overview.joinRequests as request}
-					<div class="material-item" style="margin-bottom:8px"><div><strong>{request.note || '申请加入企业'}</strong><small>{fmtDate(request.created_at)}</small></div><span class="tag orange">待审批</span></div>
+					<div class="material-item" style="margin-bottom:8px">
+						<div><strong>{request.note || '申请加入企业'}</strong><small>{fmtDate(request.created_at)}</small></div>
+						<div class="btn-row"><form method="POST" action="?/approveRequest"><input type="hidden" name="id" value={request.id} /><button class="btn btn-primary btn-sm" type="submit">通过</button></form><form method="POST" action="?/rejectRequest"><input type="hidden" name="id" value={request.id} /><button class="btn btn-danger btn-sm" type="submit">驳回</button></form></div>
+					</div>
 				{:else}<div class="empty" style="padding:16px">暂无加入申请。</div>{/each}
 				<h3 style="margin:16px 0 8px;color:var(--ink)">退出申请</h3>
 				{#each overview.exitRequests as request}
-					<div class="material-item" style="margin-bottom:8px"><div><strong>{request.note || '申请退出企业'}</strong><small>{fmtDate(request.created_at)}</small></div><span class="tag orange">待审批</span></div>
+					<div class="material-item" style="margin-bottom:8px">
+						<div><strong>{request.note || '申请退出企业'}</strong><small>{fmtDate(request.created_at)}</small></div>
+						<div class="btn-row"><form method="POST" action="?/approveRequest"><input type="hidden" name="id" value={request.id} /><button class="btn btn-primary btn-sm" type="submit">通过</button></form><form method="POST" action="?/rejectRequest"><input type="hidden" name="id" value={request.id} /><button class="btn btn-danger btn-sm" type="submit">驳回</button></form></div>
+					</div>
 				{:else}<div class="empty" style="padding:16px">暂无退出申请。</div>{/each}
 			</div>
 			<div class="form-card">
-				<h3 style="margin:0 0 8px;color:var(--ink)">已发送邀请</h3>
+				<h3 style="margin:0 0 8px;color:var(--ink)">邀请负责人</h3>
+				<form method="POST" action="?/invite" class="form-grid" style="grid-template-columns:1fr 1fr;align-items:end">
+					<label class="form-field"><span>手机号 / 邮箱</span><input name="identifier" placeholder="对方已注册的个人账号" required /></label>
+					<button class="btn btn-primary btn-sm" type="submit" style="height:38px">发送邀请</button>
+				</form>
+				<h3 style="margin:16px 0 8px;color:var(--ink)">已发送邀请</h3>
 				{#each overview.invitations as request}
 					<div class="material-item" style="margin-bottom:8px"><div><strong>{request.note || '邀请加入企业'}</strong><small>{fmtDate(request.created_at)}</small></div><span class="tag gray">待确认</span></div>
 				{:else}<div class="empty" style="padding:16px">暂无待确认邀请。</div>{/each}

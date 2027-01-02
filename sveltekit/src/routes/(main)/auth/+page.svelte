@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	/** @type {{ form?: any }} */
 	let { form } = $props();
 </script>
@@ -26,6 +26,7 @@
 			</label>
 			<div class="form-actions" style="justify-content:flex-start">
 				<button class="btn btn-primary btn-md" type="submit">登录</button>
+				<a class="btn btn-outline btn-md" href="/auth/register">注册个人账号</a>
 				<a class="btn btn-ghost btn-md" href="/">先逛逛平台</a>
 			</div>
 		</form>
